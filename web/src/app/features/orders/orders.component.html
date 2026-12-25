@@ -1,0 +1,85 @@
+<div class="page-header">
+  <h1>Pedidos</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nuevo pedido</span>
+  </button>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="orders-status">Estado</label>
+    <select
+      class="input"
+      id="orders-status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event)"
+    >
+      @for (opt of statusOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === statusFilter()">
+          {{ opt.label }}
+        </option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de pedidos">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Cliente</th>
+          <th>Canal</th>
+          <th>Estado</th>
+          <th class="num-col">Total</th>
+          <th>Fecha</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of filtered(); track o.id) {
+          <tr>
+            <td class="num-col">{{ o.id.slice(0, 8) }}</td>
+            <td>
+              <a class="order-link" [routerLink]="['/orders', o.id]">{{ o.customerName }}</a>
+            </td>
+            <td>{{ channelName(o) }}</td>
+            <td>
+              <span class="chip" [ngClass]="'order-status-' + o.status">
+                {{ statusLabel(o.status) }}
+              </span>
+            </td>
+            <td class="num-col">{{ money(o.total) }}</td>
+            <td>{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="actions-col">
+              <a
+                class="btn btn-text btn-icon btn-sm"
+                [routerLink]="['/orders', o.id]"
+                title="Ver detalle"
+                aria-label="Ver detalle del pedido"
+              >
+                <svg data-p-icon="eye" aria-hidden="true"></svg>
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay pedidos{{ statusFilter() !== 'all' ? ' con este estado' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

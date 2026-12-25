@@ -1,0 +1,156 @@
+<div class="page-header">
+  <h1>Comisiones</h1>
+  <button
+    type="button"
+    class="btn btn-primary"
+    [disabled]="pendingSelectedCount() === 0"
+    (click)="settleSelected()"
+  >
+    <svg data-p-icon="check-circle" aria-hidden="true"></svg>
+    <span>Marcar seleccionadas como cobradas</span>
+  </button>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="commissions-status">Estado</label>
+    <select
+      class="input"
+      id="commissions-status"
+      [ngModel]="statusFilter()"
+      (ngModelChange)="statusFilter.set($event); load()"
+    >
+      @for (opt of statusOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === statusFilter()">
+          {{ opt.label }}
+        </option>
+      }
+    </select>
+  </div>
+
+  <div class="field filter-field">
+    <label class="field-label" for="commissions-from">Desde</label>
+    <input
+      class="input"
+      type="date"
+      id="commissions-from"
+      [ngModel]="fromDate()"
+      (ngModelChange)="fromDate.set($event); load()"
+    />
+  </div>
+
+  <div class="field filter-field">
+    <label class="field-label" for="commissions-to">Hasta</label>
+    <input
+      class="input"
+      type="date"
+      id="commissions-to"
+      [ngModel]="toDate()"
+      (ngModelChange)="toDate.set($event); load()"
+    />
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de comisiones">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="select-col">
+            <input
+              type="checkbox"
+              [ngModel]="allSelected()"
+              [indeterminate]="someSelected() && !allSelected()"
+              (ngModelChange)="toggleAll($event)"
+              aria-label="Seleccionar todas"
+            />
+          </th>
+          <th>Pedido</th>
+          <th>Ítem / Producto</th>
+          <th class="num-col">Monto</th>
+          <th>Estado</th>
+          <th>Fecha</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of entries(); track c.id) {
+          <tr>
+            <td class="select-col">
+              <input
+                type="checkbox"
+                [ngModel]="isSelected(c.id)"
+                (ngModelChange)="toggle(c.id, $event)"
+                [attr.aria-label]="'Seleccionar comisión ' + orderRef(c)"
+              />
+            </td>
+            <td>
+              <a
+                class="order-link"
+                [routerLink]="['/orders', c.orderId]"
+                [title]="c.orderCustomerName ?? ''"
+              >
+                {{ orderRef(c) }}
+              </a>
+              <span class="order-meta">
+                {{ orderStatusLabel(c) }}
+                @if (c.orderCreatedAt) {
+                  · {{ c.orderCreatedAt | date: 'dd/MM/yyyy' }}
+                }
+              </span>
+            </td>
+            <td>{{ c.productName ?? '—' }}</td>
+            <td class="num-col">{{ money(c.amount) }}</td>
+            <td>
+              <span
+                class="chip"
+                [ngClass]="'commission-status-' + c.status"
+                [title]="c.settledAt ? 'Cobrada el ' + (c.settledAt | date: 'dd/MM/yyyy HH:mm') : ''"
+              >
+                {{ statusLabel(c.status) }}
+              </span>
+            </td>
+            <td>{{ c.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="actions-col">
+              @if (c.status === 'pending') {
+                <button
+                  type="button"
+                  class="btn btn-text btn-icon btn-sm"
+                  (click)="settle([c.id])"
+                  title="Marcar cobrada"
+                  aria-label="Marcar comisión como cobrada"
+                >
+                  <svg data-p-icon="check-circle" aria-hidden="true"></svg>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-text btn-icon btn-sm"
+                  (click)="unsettle([c.id])"
+                  title="Desmarcar"
+                  aria-label="Desmarcar comisión como cobrada"
+                >
+                  <svg data-p-icon="undo" aria-hidden="true"></svg>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay comisiones con estos filtros.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,86 @@
+<div class="page-header">
+  <h1>Canales de venta</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nuevo</span>
+  </button>
+</div>
+
+<label class="visually-hidden" for="channels-search">Buscar</label>
+<div class="field-icon search-field">
+  <input
+    class="input"
+    id="channels-search"
+    type="text"
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+    placeholder="Nombre o notas"
+  />
+  <svg data-p-icon="search" aria-hidden="true"></svg>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de canales de venta">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Notas</th>
+          <th>Estado</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of filtered(); track c.id) {
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.notes ?? '—' }}</td>
+            <td>
+              <span
+                class="chip"
+                [class.active-chip]="c.active"
+                [class.inactive-chip]="!c.active"
+              >
+                {{ c.active ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="openEdit(c)"
+                title="Editar"
+                aria-label="Editar canal"
+              >
+                <svg data-p-icon="pencil" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-text btn-icon btn-sm"
+                (click)="deactivate(c)"
+                title="Eliminar"
+                aria-label="Eliminar canal"
+              >
+                <svg data-p-icon="trash" aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay canales{{ search() ? ' que coincidan con la búsqueda' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

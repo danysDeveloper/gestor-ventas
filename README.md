@@ -1,0 +1,308 @@
+# Gestor de Ventas
+
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres_·_Auth_·_Storage-3FCF8E?logo=supabase&logoColor=white)
+![Vitest](https://img.shields.io/badge/Tests-Vitest_5-6E9F18?logo=vitest&logoColor=white)
+![Cloudflare Pages](https://img.shields.io/badge/Deploy-Cloudflare_Pages-F38020?logo=cloudflare&logoColor=white)
+
+Aplicación web (SPA) para gestionar un negocio de **ventas por comisión** (intermediación / dropshipping):
+catálogo de productos y proveedores, canales de venta, clientes, pedidos con flujo de estados,
+comisiones con liquidación manual, gastos y dashboard financiero.
+
+La interfaz sigue la estructura del dashboard [Avalon](https://avalon.primeng.dev/dashboard/e-commerce)
+adaptada a la paleta **Coral**, y está construida con **Angular 22 + Tailwind CSS v4**, sin librerías
+de componentes (sin PrimeNG, Angular Material ni CDK): controles nativos, `<dialog>` nativo para
+modales y primitivas propias de UI.
+
+![Productos](docs/screenshots/productos.png)
+
+## Tabla de contenido
+
+- [Características](#características)
+- [Stack tecnológico](#stack-tecnológico)
+- [Arquitectura](#arquitectura)
+- [Capturas](#capturas)
+- [Puesta en marcha](#puesta-en-marcha)
+- [Base de datos](#base-de-datos)
+- [Scripts disponibles](#scripts-disponibles)
+- [Tests y calidad](#tests-y-calidad)
+- [Despliegue](#despliegue)
+- [Seguridad](#seguridad)
+- [Documentación](#documentación)
+- [Estado y limitaciones](#estado-y-limitaciones)
+- [Licencia](#licencia)
+
+## Características
+
+- **Autenticación** — inicio de sesión con email y contraseña (Supabase Auth), guard de rutas para el
+  área privada, sesión persistida y cierre de sesión.
+- **Productos** — CRUD con SKU único, nombre, descripción, precio público, proveedor, costo, stock,
+  comisión (porcentaje o monto fijo), estado (Borrador / Publicado / Pausado), canales de venta y hasta
+  6 imágenes en un bucket privado con signed URLs. Búsqueda por SKU, nombre, descripción o proveedor y
+  vista de detalle con galería.
+- **Proveedores** — CRUD con datos de contacto, notas y búsqueda.
+- **Canales de venta** — CRUD con notas y estado activo/inactivo; búsqueda.
+- **Clientes** — CRUD con teléfono, email, dirección y notas; búsqueda.
+- **Pedidos** — alta con cliente, canal, notas e ítems (producto, cantidad, precio unitario y comisión
+  calculada por línea), con subtotal, comisión total y total. Listado filtrable por estado y detalle con
+  máquina de estados:
+  `Pendiente → Enviado a proveedor → Enviado → Entregado`, con cancelación y devolución sujetas a
+  reglas (`cancelled` y `returned` son terminales).
+- **Comisiones** — listado con filtros por estado y rango de fechas, selección múltiple y liquidación
+  manual: marcar como cobradas (`settled_at`) o revertir a pendientes. Las comisiones de pedidos
+  cancelados o devueltos quedan excluidas.
+- **Gastos** — CRUD con categoría (texto libre con sugerencias: Compra, Envío, Publicidad, Otro),
+  importe, fecha y descripción; borrado lógico (`deleted_at`).
+- **Finanzas** — dashboard por rango de fechas inclusivo (mes actual por defecto): comisiones cobradas,
+  comisiones pendientes (informativas, fuera del neto), gastos y neto (`cobradas − gastos`), más una
+  tabla de movimientos unificados ordenada por fecha.
+- **UI/UX** — sidebar blanca flotante y drawer en móvil, controles compactos de 36 px, modales
+  accesibles con `<dialog>` nativo (focus trap, `Esc`, backdrop), toasts con `aria-live`, estados de
+  carga/vacío/error, foco visible y enlace «Saltar al contenido».
+
+## Stack tecnológico
+
+| Área | Tecnología |
+|---|---|
+| Framework | Angular 22 (standalone, signals, Reactive Forms, Router con input binding) |
+| Estilos | Tailwind CSS v4 vía `@tailwindcss/postcss` + tokens `@theme static` y clases compartidas en `src/styles.css` |
+| Iconos | `@primeicons/angular` (componentes SVG standalone) |
+| Backend | Supabase: Postgres + PostgREST, Auth y Storage con Row Level Security (RLS) |
+| Lenguaje | TypeScript 6 |
+| Tests | Vitest 5 + jsdom |
+| Formato | Prettier |
+| Deploy | Cloudflare Pages (build estático + `_redirects` para el routing del SPA) |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    subgraph Cliente["Navegador"]
+        SPA["SPA Angular 22<br/>signals · Reactive Forms · Tailwind v4"]
+    end
+    subgraph CF["Cloudflare Pages"]
+        Static["Build estático<br/>dist/web/browser + _redirects"]
+    end
+    subgraph SB["Supabase"]
+        Auth["Auth<br/>email + contraseña"]
+        DB["Postgres + PostgREST<br/>RLS: solo authenticated"]
+        Storage["Storage privado<br/>product-images + signed URLs"]
+    end
+    Static --> SPA
+    SPA --> Auth
+    SPA --> DB
+    SPA --> Storage
+```
+
+El frontend no tiene estado global ni capa de API propia: cada feature habla con Supabase a través de
+un servicio inyectable, y la lógica de negocio sensible (cálculo de comisiones, máquina de estados de
+pedidos, agregación financiera, mapeo de errores de base de datos) vive en funciones puras en `core/`
+con tests unitarios propios.
+
+### Estructura del proyecto
+
+```text
+gestor-ventas/
+├── docs/
+│   ├── deploy.md              # Guía de despliegue en Cloudflare Pages
+│   └── screenshots/           # Capturas usadas en este README
+├── odd/tasks/                 # Documentos ODD: spec, decisiones y evidencia de verificación
+├── supabase/migrations/
+│   └── 0001_init.sql          # Esquema, triggers, índices, RLS y bucket de Storage
+└── web/                       # Aplicación Angular 22
+    ├── public/_redirects      # Fallback SPA para Cloudflare Pages
+    ├── .postcssrc.json        # Plugin @tailwindcss/postcss
+    ├── angular.json
+    ├── package.json
+    └── src/
+        ├── app/
+        │   ├── app.config.ts
+        │   ├── app.routes.ts
+        │   ├── app.ts / app.html
+        │   ├── core/          # Modelos, lógica de dominio pura, auth, guard y cliente Supabase
+        │   ├── features/      # Páginas, diálogos y servicios por módulo de negocio
+        │   └── shared/ui/     # ModalService/ModalRef, ToastService, DateValueAccessor
+        ├── environments/      # URL y publishable key de Supabase
+        ├── styles.css         # Tailwind v4 + tokens Coral + clases compartidas
+        ├── index.html
+        └── main.ts
+```
+
+### Decisiones de diseño
+
+- **Sistema de UI en un solo lugar** — todos los patrones repetidos (`.btn*`, `.input`, `.field`,
+  `.card`, `.chip*`, `.table`, `.dialog-actions`, etc.) se definen una vez en `web/src/styles.css`, y
+  los componentes solo consumen esas clases. Los tokens de color, tipografía y radios viven en un
+  bloque `@theme static` (Tailwind v4).
+- **Primitivas propias en `shared/ui/`** — `ModalService` + `ModalRef` + `MODAL_DATA` + `UiModalHost`
+  (sobre `<dialog>` nativo), `ToastService` + `UiToasts` (`role="status"`, `aria-live="polite"`) y
+  `DateValueAccessorDirective` para `<input type="date">` con `Date`.
+- **Controles nativos** — `<select>`, `<input type="date">`, checkbox, radios segmentados y
+  `<dialog>`; sin dependencias de UI pesadas.
+- **Lógica de dominio pura y testeada** — `commission.ts` (redondeo monetario y comisión por línea),
+  `order-state.ts` (transiciones permitidas), `finance.ts` (rangos inclusivos y métricas) y
+  `db-errors.ts` (mensajes de errores de Postgres/PostgREST).
+- **Diseño** — tipografía General Sans (Fontshare) para texto y Geist Mono (Google Fonts) para cifras;
+  controles de 36 px con radio 6 px, tarjetas con radio 12 px, bordes finos y primario coral oscuro
+  con texto blanco.
+
+## Capturas
+
+| Productos | Finanzas |
+|---|---|
+| ![Productos](docs/screenshots/productos.png) | ![Finanzas](docs/screenshots/finanzas.png) |
+| **Detalle de pedido** | **Diálogo de producto** |
+| ![Detalle de pedido](docs/screenshots/pedido-detalle.png) | ![Diálogo de producto](docs/screenshots/producto-dialogo.png) |
+| **Inicio de sesión** | **Menú móvil** |
+| ![Inicio de sesión](docs/screenshots/login.png) | ![Menú móvil](docs/screenshots/movil-menu.png) |
+
+## Puesta en marcha
+
+### Requisitos
+
+- **Node.js 24** y **npm 11** (versiones con las que se desarrolló y verificó el proyecto; el repo usa
+  `package-lock.json`).
+- Una cuenta y un proyecto de **Supabase** para el backend.
+- Opcional: **Git** y **Angular CLI** global (`npm i -g @angular/cli`), aunque todos los comandos
+  funcionan con `npx`.
+
+### 1. Clonar e instalar
+
+```bash
+git clone https://github.com/danysDeveloper/gestor-ventas.git
+cd gestor-ventas/web
+npm ci
+```
+
+### 2. Configurar Supabase
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. Ejecuta [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) en el **SQL Editor**
+   del proyecto. La migración crea las tablas, triggers, índices, políticas RLS y el bucket privado
+   `product-images`.
+3. En **Authentication → Users**, crea el usuario con el que entrarás a la app (email + contraseña).
+   La app está pensada para un único usuario: desactiva el registro público en
+   **Authentication → Sign In / Providers → Email → «Allow new users to sign up»**.
+4. Copia la URL del proyecto y la **publishable key** (clave pública; nunca la `service_role`), y
+   actualízalas en:
+   - `web/src/environments/environment.ts` (producción)
+   - `web/src/environments/environment.development.ts` (desarrollo, usado por `ng serve`)
+
+   ```ts
+   export const environment = {
+     production: false,
+     supabaseUrl: 'https://<tu-proyecto>.supabase.co',
+     supabaseAnonKey: '<tu-publishable-key>',
+   };
+   ```
+
+   > El repositorio incluye la URL y la publishable key de un proyecto de demostración. Son claves
+   > públicas por diseño (viajan al navegador), pero para tu propia instancia debes usar las de tu
+   > proyecto y mantener el registro público desactivado.
+
+### 3. Arrancar en desarrollo
+
+```bash
+npm start        # ng serve → http://localhost:4200
+```
+
+La aplicación redirige a `/login`; tras autenticarte entra en `/products`.
+
+## Base de datos
+
+El esquema completo está en [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
+
+| Tabla | Propósito |
+|---|---|
+| `suppliers` | Proveedores (contacto, notas, soft delete) |
+| `products` | Catálogo: SKU único, precio, costo, stock, comisión (`percent`/`fixed`), estado, imágenes y soft delete |
+| `channels` | Canales de venta (activo/inactivo, soft delete) |
+| `product_channels` | Relación N:M entre productos y canales |
+| `customers` | Clientes (contacto, dirección, notas, soft delete) |
+| `orders` | Pedidos con snapshot de cliente, estado, subtotal, comisión total y total |
+| `order_items` | Líneas del pedido con snapshot de producto, precio unitario, cantidad y comisión |
+| `commissions` | Comisiones por pedido/línea (`pending` / `settled`, `settled_at`) |
+| `expenses` | Gastos por categoría, importe y fecha (soft delete) |
+
+- **RLS** — todas las tablas tienen Row Level Security activado con una política `owner_all` para el rol
+  `authenticated`. El acceso anónimo queda bloqueado; la autorización es de «usuario único».
+- **Storage** — bucket privado `product-images` con política para `authenticated`; las imágenes se
+  muestran mediante signed URLs generadas desde el frontend.
+- **Triggers** — `updated_at` se actualiza automáticamente en las tablas que lo tienen.
+
+## Scripts disponibles
+
+Todos se ejecutan dentro de `web/`:
+
+| Comando | Descripción |
+|---|---|
+| `npm start` | Servidor de desarrollo (`ng serve`) en `http://localhost:4200` |
+| `npm run build` | Build de producción en `web/dist/web/browser` |
+| `npm run watch` | Build de desarrollo en modo watch |
+| `npm test` | Tests unitarios con Vitest en modo watch (`ng test`) |
+| `npx ng test --watch=false` | Ejecución única de tests (CI) |
+| `npx ng build` | Build de producción mediante Angular CLI |
+
+## Tests y calidad
+
+- **23 archivos de spec / 120 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+  estados de pedido, finanzas, modelos, errores de BD), servicios con Supabase mockeado, diálogos y
+  primitivas de UI.
+- `npx ng test --watch=false` → **120 passed**.
+- `npx ng build` → build de producción correcto: ~**815 kB** iniciales (≈180 kB de transferencia
+  estimada) y ~18.5 kB de CSS. El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
+  supera el presupuesto de aviso de 500 kB.
+- No hay tests end-to-end ni pipeline de CI en el repositorio; la verificación visual se realizó con
+  Puppeteer sobre Supabase mockeado.
+
+## Despliegue
+
+El build es estático y está pensado para **Cloudflare Pages**. Resumen de la configuración:
+
+| Campo | Valor |
+|---|---|
+| Root directory | `web` |
+| Build command | `npx ng build` (o `npm run build`) |
+| Build output directory | `dist/web/browser` |
+| Variables de entorno | Ninguna: `supabaseUrl` y `supabaseAnonKey` se compilan desde `environment.ts` |
+
+`web/public/_redirects` reescribe cualquier ruta a `index.html` para que funcionen las rutas internas
+del SPA (`/orders/...`, `/products/...`, etc.). La guía completa (incluida la alternativa con
+Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
+
+## Seguridad
+
+- **Nunca** uses la `service_role` key en el frontend ni la subas al repositorio. La app solo usa la
+  publishable/anon key, que es pública por diseño.
+- La seguridad de los datos depende de **Supabase Auth + RLS**. Como las políticas permiten todo a
+  cualquier usuario `authenticated`, es imprescindible **desactivar el registro público** en Supabase y
+  crear los usuarios manualmente desde el panel.
+- Las imágenes de producto viven en un bucket privado y se sirven con signed URLs.
+- No hay secretos de servidor en el repositorio: las credenciales de `environment*.ts` son la URL y la
+  publishable key del proyecto (claves de cliente).
+
+## Documentación
+
+- [`docs/deploy.md`](docs/deploy.md) — despliegue en Cloudflare Pages paso a paso.
+- [`odd/tasks/gestor-ventas.md`](odd/tasks/gestor-ventas.md) — spec y diseño original del producto.
+- [`odd/tasks/tailwind-ui-rewrite.md`](odd/tasks/tailwind-ui-rewrite.md) — documento ODD del rewrite de
+  UI a Angular 22 + Tailwind puro: requisitos, tareas, decisiones, verificación y registro del ajuste
+  del scrollbar del formulario de producto.
+- [`odd/tasks/primeng-migration.md`](odd/tasks/primeng-migration.md) — etapa intermedia (PrimeNG),
+  conservada como contexto histórico.
+
+## Estado y limitaciones
+
+- **Estado**: funcional y verificado (120/120 tests, build de producción correcto, revisión visual en
+  1440 px, 1920 px y móvil).
+- Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
+  cualquier usuario autenticado.
+- La liquidación de comisiones es **manual** (no se integra con pasarelas de pago).
+- Sin CI ni tests end-to-end configurados.
+- Aviso de presupuesto de bundle (500 kB de aviso; 1.50 MB de error).
+
+## Licencia
+
+Este proyecto aún no tiene una licencia open source definida. Si quieres reutilizarlo o contribuir,
+abre un issue o contacta con el autor: [@danysDeveloper](https://github.com/danysDeveloper).

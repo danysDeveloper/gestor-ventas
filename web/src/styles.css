@@ -1,0 +1,802 @@
+/*
+ * Gestor de Ventas · Sistema de UI — Angular 22 + Tailwind CSS v4 (sin librerías de componentes).
+ * Dirección visual (pedida por el usuario): https://avalon.primeng.dev/dashboard/e-commerce
+ * adaptada a la paleta Coral: canvas cálido, sidebar y tarjetas blancas flotantes con borde fino,
+ * controles compactos (36px, radio 6px), primario coral oscuro con texto blanco.
+ *
+ * Regla del proyecto (mandato del usuario): cada patrón repetido se define UNA sola vez aquí;
+ * las páginas y los componentes solo consumen clases/primitivas, nunca duplican estilos.
+ */
+
+@import "tailwindcss";
+
+/* ============================================================
+ * Tokens (tema Coral · estructura Avalon)
+ * ============================================================ */
+@theme static {
+  /* Colores */
+  --color-canvas: oklch(95.8% 0.012 80);
+  --color-paper: oklch(97% 0.006 55);
+  --color-paper-2: oklch(94.5% 0.007 55);
+  --color-paper-3: oklch(91.5% 0.009 55);
+  --color-cotton: oklch(100% 0 0);
+  --color-ink: oklch(21% 0.012 38);
+  --color-ink-2: oklch(29% 0.013 40);
+  --color-muted: oklch(47% 0.013 45);
+  --color-control: oklch(58% 0.013 45);
+  --color-rule: oklch(87% 0.009 55);
+  --color-rule-2: oklch(81% 0.011 55);
+  --color-board: oklch(22% 0.011 40);
+  --color-board-type: oklch(96.5% 0.006 70);
+  --color-board-muted: oklch(84% 0.008 60);
+  --color-accent: oklch(74% 0.125 30);
+  --color-accent-2: oklch(54% 0.165 29);
+  --color-focus: oklch(54% 0.17 30);
+  --color-primary: oklch(45.5% 0.14 29);
+  --color-primary-hover: oklch(39% 0.13 29);
+  --color-paid: oklch(52% 0.15 32);
+  --color-paid-wash: oklch(94.5% 0.028 35);
+  --color-pending: oklch(48% 0.1 65);
+  --color-pending-wash: oklch(94.5% 0.035 70);
+  --color-error: oklch(52% 0.19 27);
+  --color-error-wash: oklch(94.5% 0.028 27);
+  --color-success: oklch(50% 0.12 150);
+
+  /* Tipografía */
+  --font-display: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'General Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  /* Tamaños de texto (escala legada del proyecto) */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+
+  /* Radios (Avalon: controles 6px, tarjetas 12px, diálogos 14px) */
+  --radius-input: 6px;
+  --radius-card: 12px;
+  --radius-dialog: 14px;
+  --radius-panel: 16px;
+}
+
+/* Tokens auxiliares del proyecto (no generan utilidades) */
+:root {
+  color-scheme: light;
+
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --display-weight: 600;
+  --tracking-display: -0.03em;
+  --font-outlier: var(--font-mono);
+
+  --shadow-sheet: 0 1px 2px oklch(20% 0.01 35 / 0.05);
+  --shadow-dialog:
+    0 18px 40px -24px oklch(20% 0.01 35 / 0.45),
+    0 2px 6px oklch(20% 0.01 35 / 0.08);
+  --edge-stock:
+    inset 0 1px 0 oklch(100% 0.005 80 / 0.9),
+    inset 0 -1px 0 oklch(32% 0.03 50 / 0.07),
+    0 0 0 0.5px oklch(32% 0.03 50 / 0.22),
+    0 1px 0 oklch(32% 0.03 50 / 0.12);
+
+  --container: 1440px;
+  --shell-sidebar: 256px;
+  /* Alias legado: tarjetas de página (mismo valor que --radius-card). */
+  --radius-sheet: var(--radius-card);
+  --z-base: 1;
+  --z-raised: 10;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-toast: 500;
+}
+
+/* ============================================================
+ * Base
+ * ============================================================ */
+@layer base {
+  html {
+    scrollbar-color: var(--color-muted) var(--color-canvas);
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    line-height: 1.55;
+    caret-color: var(--color-focus);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 24%, transparent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Checkboxes nativos: un solo punto de estilo para toda la app */
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-accent-2);
+    cursor: pointer;
+  }
+
+  input[type='radio'] {
+    accent-color: var(--color-accent-2);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.15;
+    color: var(--color-ink);
+    font-synthesis: none;
+  }
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================================
+ * Componentes compartidos (definidos UNA vez)
+ * ============================================================ */
+@layer components {
+  /* Accesibilidad */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .skip-link {
+    position: fixed;
+    top: var(--space-xs);
+    left: var(--space-xs);
+    z-index: var(--z-toast);
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-input);
+    background: var(--color-board);
+    color: var(--color-board-type);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+  }
+
+  /* Botones: base + variantes compositivas */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-input);
+    background: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
+  }
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+
+  .btn:disabled {
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+    cursor: default;
+  }
+
+  .btn-primary {
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  .btn-primary:not(:disabled):hover {
+    background: var(--color-primary-hover);
+    color: #fff;
+  }
+
+  .btn-outline {
+    border-color: var(--color-control);
+    background: var(--color-cotton);
+  }
+
+  .btn-outline:not(:disabled):hover {
+    background: var(--color-paper);
+    border-color: var(--color-ink-2);
+  }
+
+  .btn-outline:disabled {
+    background: var(--color-cotton);
+    border-color: var(--color-rule-2);
+    color: var(--color-muted);
+  }
+
+  .btn-text {
+    background: transparent;
+    color: var(--color-muted);
+  }
+
+  .btn-text:not(:disabled):hover {
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+  }
+
+  .btn-danger {
+    background: var(--color-error);
+    color: #fff;
+  }
+
+  .btn-danger:not(:disabled):hover {
+    background: color-mix(in oklab, var(--color-error) 85%, black);
+    color: #fff;
+  }
+
+  .btn-danger-text {
+    background: transparent;
+    color: var(--color-error);
+  }
+
+  .btn-danger-text:not(:disabled):hover {
+    background: var(--color-error-wash);
+    color: var(--color-error);
+  }
+
+  .btn-sm {
+    height: 30px;
+    padding: 0 8px;
+    font-size: var(--text-xs);
+  }
+
+  .btn-sm svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .btn-icon {
+    width: 36px;
+    padding: 0;
+  }
+
+  .btn-sm.btn-icon {
+    width: 30px;
+  }
+
+  .btn-block {
+    width: 100%;
+  }
+
+  /* Campos de formulario */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    min-width: 0;
+  }
+
+  .field-label {
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .field-error {
+    color: var(--color-error);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
+
+  .row {
+    display: flex;
+    gap: var(--space-md);
+  }
+
+  .full-width {
+    width: 100%;
+  }
+
+  .half-width {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Controles nativos (input, select, textarea y date comparten .input) */
+  .input {
+    width: 100%;
+    min-height: 36px;
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-input);
+    background: var(--color-cotton);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    box-shadow: 0 1px 2px oklch(20% 0.01 35 / 0.04);
+    transition:
+      border-color var(--dur-micro) var(--ease-out),
+      box-shadow var(--dur-micro) var(--ease-out);
+  }
+
+  .input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  .input:hover:not(:disabled) {
+    border-color: var(--color-ink-2);
+  }
+
+  .input:focus {
+    border-color: var(--color-focus);
+    outline: 0;
+    box-shadow: 0 0 0 1px var(--color-focus);
+  }
+
+  .input:disabled {
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+  }
+
+  .input.ng-invalid.ng-touched,
+  .input.input-invalid {
+    border-color: var(--color-error);
+  }
+
+  textarea.input {
+    min-height: 84px;
+    padding: var(--space-xs) var(--space-sm);
+    resize: vertical;
+  }
+
+  select.input {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23706758' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    cursor: pointer;
+  }
+
+  .input[type='date'] {
+    min-width: 0;
+  }
+
+  .input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+
+  /* Campo con icono a la izquierda (búsqueda) */
+  .field-icon {
+    position: relative;
+    display: block;
+  }
+
+  .field-icon svg {
+    position: absolute;
+    left: var(--space-sm);
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--color-muted);
+    pointer-events: none;
+  }
+
+  .field-icon .input {
+    padding-left: 38px;
+  }
+
+  /* Checkbox nativo con label envolvente */
+  .checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .select-col {
+    width: 56px;
+  }
+
+  /* Control segmentado (radios: p. ej. tipo de comisión) */
+  .segmented {
+    display: inline-flex;
+    border: 1px solid var(--color-control);
+    border-radius: var(--radius-input);
+    background: var(--color-cotton);
+    overflow: hidden;
+  }
+
+  .segmented label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    border-left: 1px solid var(--color-rule-2);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .segmented label:first-child {
+    border-left: 0;
+  }
+
+  .segmented input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .segmented label:has(input:checked) {
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  .segmented label:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  /* Tarjetas y tablas */
+  .card {
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    background: var(--color-cotton);
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    border-radius: var(--radius-card);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--color-cotton);
+  }
+
+  .table th {
+    height: 40px;
+    padding: 0 var(--space-md);
+    border-bottom: 1px solid var(--color-rule);
+    color: var(--color-muted);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .table td {
+    padding: var(--space-2xs) var(--space-md);
+    border-bottom: 1px solid color-mix(in oklab, var(--color-rule) 60%, transparent);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+  }
+
+  .table tbody tr {
+    height: 44px;
+  }
+
+  .table tbody tr:hover td {
+    background: var(--color-paper);
+  }
+
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: var(--space-lg);
+  }
+
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: var(--space-lg);
+  }
+
+  td.table-empty {
+    height: auto;
+    padding: var(--space-xl) var(--space-md);
+    color: var(--color-muted);
+    text-align: center;
+  }
+
+  .num-col {
+    text-align: right;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Cabeceras numéricas: misma alineación que las cifras (gana a .table th) */
+  .table th.num-col {
+    text-align: right;
+  }
+
+  .actions-col {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .actions-col .btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
+
+  .actions-col .btn + .btn {
+    margin-left: var(--space-2xs);
+  }
+
+  /* Chips de estado (los nombres dinámicos vienen de la lógica, intacta) */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    min-height: 22px;
+    padding: 2px var(--space-xs);
+    border-radius: var(--radius-input);
+    background: var(--color-paper-2);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .chip svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .chip.active-chip,
+  .chip.status-active,
+  .chip.order-status-sent_to_supplier,
+  .chip.order-status-shipped {
+    background: var(--color-paper-3);
+    color: var(--color-ink);
+  }
+
+  .chip.order-status-pending,
+  .chip.commission-status-pending {
+    background: var(--color-pending-wash);
+    color: var(--color-pending);
+  }
+
+  .chip.commission-status-settled,
+  .chip.order-status-delivered {
+    background: var(--color-paid-wash);
+    color: var(--color-paid);
+  }
+
+  .chip.order-status-cancelled,
+  .chip.order-status-returned {
+    background: var(--color-error-wash);
+    color: var(--color-error);
+  }
+
+  .chip.inactive-chip,
+  .chip.status-draft,
+  .chip.status-paused {
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+  }
+
+  /* Enlaces y metadatos dentro de tablas */
+  .order-link,
+  .product-link {
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule-2);
+    text-underline-offset: 0.2em;
+  }
+
+  .order-link:hover,
+  .product-link:hover {
+    text-decoration-color: var(--color-accent-2);
+  }
+
+  .order-meta,
+  .movement-detail {
+    display: block;
+    margin-top: var(--space-3xs);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+  }
+
+  .muted {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* Cabeceras de página */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-lg);
+  }
+
+  .page-header h1,
+  .page-title {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  /* Filtros y búsqueda */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-md);
+  }
+
+  .filter-field {
+    width: 100%;
+    max-width: 220px;
+    flex: 1 1 180px;
+  }
+
+  .search-field {
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: var(--space-lg);
+  }
+
+  /* Estados de carga y error */
+  .loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-xl) 0;
+  }
+
+  .spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--color-rule-2);
+    border-top-color: var(--color-accent-2);
+    border-radius: 50%;
+    animation: ui-spin 0.8s linear infinite;
+  }
+
+  .spinner-sm {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
+  }
+
+  .spinner-on-primary {
+    border-color: oklch(100% 0 0 / 0.35);
+    border-top-color: #fff;
+  }
+
+  .error-message {
+    margin: 0 0 var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid color-mix(in oklab, var(--color-error) 35%, transparent);
+    border-radius: var(--radius-input);
+    background: var(--color-error-wash);
+    color: var(--color-error);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  /* Footer de diálogos */
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-xs);
+    margin-top: var(--space-md);
+  }
+
+  .dialog-actions .btn {
+    min-width: 84px;
+  }
+
+  /* Miniaturas */
+  .thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-input);
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumb-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-paper-2);
+    color: var(--color-muted);
+  }
+
+  .thumb-empty svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Cifras */
+  .num,
+  .figure {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Accesibilidad: movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

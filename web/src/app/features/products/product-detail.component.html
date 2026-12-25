@@ -1,0 +1,82 @@
+<div class="detail-header">
+  <a class="btn btn-text" routerLink="/products">
+    <svg data-p-icon="arrow-left" aria-hidden="true"></svg>
+    <span>Productos</span>
+  </a>
+  @if (product(); as p) {
+    <button type="button" class="btn btn-primary" (click)="openEdit()">
+      <svg data-p-icon="pencil" aria-hidden="true"></svg>
+      <span>Editar</span>
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+} @else if (product(); as p) {
+  <div class="detail-layout">
+    <section class="gallery">
+      @if (gallery().length > 0) {
+        <div class="gallery-grid">
+          @for (img of gallery(); track img.path) {
+            @if (img.url) {
+              <img class="gallery-img" [src]="img.url" [alt]="'Imagen de ' + p.name" />
+            } @else {
+              <div class="gallery-img gallery-broken">
+                <svg data-p-icon="image" aria-hidden="true"></svg>
+              </div>
+            }
+          }
+        </div>
+      } @else {
+        <div class="gallery-empty">
+          <svg data-p-icon="image" aria-hidden="true"></svg>
+          <span>Sin imágenes</span>
+        </div>
+      }
+    </section>
+
+    <section class="info">
+      <div class="title-row">
+        <h1>{{ p.name }}</h1>
+        <span class="chip" [ngClass]="'status-' + p.status">{{ statusLabel(p.status) }}</span>
+      </div>
+      <p class="sku">SKU: {{ p.sku }}</p>
+
+      @if (p.description) {
+        <p class="description">{{ p.description }}</p>
+      }
+
+      <dl class="fields">
+        <div class="field">
+          <dt>Precio público</dt>
+          <dd>{{ money(p.price) }}</dd>
+        </div>
+        <div class="field">
+          <dt>Costo del proveedor</dt>
+          <dd>{{ money(p.supplierCost) }}</dd>
+        </div>
+        <div class="field">
+          <dt>Comisión</dt>
+          <dd>{{ commissionText(p) }}</dd>
+        </div>
+        <div class="field">
+          <dt>Stock</dt>
+          <dd>{{ p.stock ?? '—' }}</dd>
+        </div>
+        <div class="field">
+          <dt>Proveedor</dt>
+          <dd>{{ supplier()?.name ?? '—' }}</dd>
+        </div>
+        <div class="field">
+          <dt>Canales</dt>
+          <dd>{{ channelNames() }}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+}

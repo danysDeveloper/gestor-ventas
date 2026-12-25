@@ -1,0 +1,119 @@
+<div class="page-header">
+  <h1>Finanzas</h1>
+  <a class="btn btn-outline" routerLink="/expenses">
+    <svg data-p-icon="receipt" aria-hidden="true"></svg>
+    <span>Gestionar gastos</span>
+  </a>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="finance-from">Desde</label>
+    <input
+      class="input"
+      type="date"
+      id="finance-from"
+      [ngModel]="fromDate()"
+      (ngModelChange)="changeFrom($event)"
+      [attr.max]="toIso()"
+    />
+  </div>
+
+  <div class="field filter-field">
+    <label class="field-label" for="finance-to">Hasta</label>
+    <input
+      class="input"
+      type="date"
+      id="finance-to"
+      [ngModel]="toDate()"
+      (ngModelChange)="changeTo($event)"
+      [attr.min]="fromIso()"
+    />
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="ledger" role="group" aria-label="Resumen financiero del rango">
+    <div class="ledger-cell">
+      <span class="ledger-label">Comisiones cobradas</span>
+      <span class="ledger-value amount-positive">
+        {{ money(summary().commissionsCollected) }}
+      </span>
+    </div>
+
+    <div class="ledger-cell">
+      <span class="ledger-label">Comisiones pendientes</span>
+      <span class="ledger-value amount-neutral">
+        {{ money(summary().commissionsPending) }}
+      </span>
+    </div>
+
+    <div class="ledger-cell">
+      <span class="ledger-label">Gastos</span>
+      <span class="ledger-value amount-negative">
+        {{ money(summary().expenses) }}
+      </span>
+    </div>
+
+    <div class="ledger-cell ledger-net">
+      <span class="ledger-label">Neto</span>
+      <span
+        class="ledger-value"
+        [class.net-positive]="summary().net >= 0"
+        [class.net-negative]="summary().net < 0"
+      >
+        {{ money(summary().net) }}
+      </span>
+    </div>
+  </div>
+
+  <h2 class="section-title">Movimientos</h2>
+  <div
+    class="table-scroll card"
+    tabindex="0"
+    role="region"
+    aria-label="Tabla de movimientos financieros"
+  >
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Descripción</th>
+          <th>Tipo</th>
+          <th class="num-col">Monto</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of movements(); track m.kind + m.date + m.label) {
+          <tr>
+            <td>{{ m.date | date: 'dd/MM/yyyy' }}</td>
+            <td>
+              {{ m.label }}
+              @if (m.detail) {
+                <span class="movement-detail">{{ m.detail }}</span>
+              }
+            </td>
+            <td>
+              <span class="kind-chip kind-{{ m.kind }}">{{ kindLabel(m.kind) }}</span>
+            </td>
+            <td [class]="'num-col ' + amountClass(m)">{{ signedAmount(m) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay movimientos en el rango seleccionado.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

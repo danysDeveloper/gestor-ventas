@@ -1,0 +1,97 @@
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+<ng-template #brandTpl>
+  <div class="brand">
+    <svg data-p-icon="shop" aria-hidden="true"></svg>
+    <span>Gestor de Ventas</span>
+  </div>
+</ng-template>
+
+<ng-template #navTpl>
+  <nav class="shell-nav" aria-label="Secciones">
+    @for (item of navItems; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="active-link"
+        #rla="routerLinkActive"
+        [attr.aria-current]="rla.isActive ? 'page' : null"
+        (click)="onNavClick()"
+      >
+        @switch (item.icon) {
+          @case ('box') {
+            <svg data-p-icon="box" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('truck') {
+            <svg data-p-icon="truck" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('tag') {
+            <svg data-p-icon="tag" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('users') {
+            <svg data-p-icon="users" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('receipt') {
+            <svg data-p-icon="receipt" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('money-bill') {
+            <svg data-p-icon="money-bill" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('wallet') {
+            <svg data-p-icon="wallet" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+        }
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</ng-template>
+
+<div class="shell-container">
+  <aside class="shell-sidenav">
+    <ng-container *ngTemplateOutlet="brandTpl" />
+    <ng-container *ngTemplateOutlet="navTpl" />
+  </aside>
+
+  @if (mobileMenuOpen()) {
+    <div class="drawer-overlay" (click)="mobileMenuOpen.set(false)"></div>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Menú de secciones">
+      <ng-container *ngTemplateOutlet="brandTpl" />
+      <ng-container *ngTemplateOutlet="navTpl" />
+    </div>
+  }
+
+  <div class="shell-main">
+    <header class="shell-toolbar">
+      <button
+        type="button"
+        class="btn btn-text btn-icon menu-button"
+        (click)="toggleSidenav()"
+        aria-label="Abrir menú"
+        title="Menú"
+      >
+        <svg data-p-icon="bars" aria-hidden="true"></svg>
+      </button>
+      <span class="brand-mobile">
+        <svg data-p-icon="shop" aria-hidden="true"></svg>
+        <span>Gestor de Ventas</span>
+      </span>
+      <span class="spacer"></span>
+      @if (auth.user$ | async; as user) {
+        <span class="user-email" [title]="user.email">{{ user.email }}</span>
+      }
+      <button
+        type="button"
+        class="btn btn-text btn-icon"
+        (click)="onLogout()"
+        aria-label="Cerrar sesión"
+        title="Cerrar sesión"
+      >
+        <svg data-p-icon="sign-out" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

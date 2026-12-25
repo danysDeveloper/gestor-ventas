@@ -1,0 +1,139 @@
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: var(--space-md) 0 var(--space-lg);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sheet);
+  background: var(--color-cotton);
+  box-shadow: var(--shadow-sheet);
+  overflow: hidden;
+}
+
+.ledger-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-md) var(--space-lg);
+  border-left: 1px solid var(--color-rule);
+  min-width: 0;
+}
+
+.ledger-cell:first-child {
+  border-left: 0;
+}
+
+.ledger-label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.ledger-value {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.ledger-net {
+  background: var(--color-board);
+  color: var(--color-board-type);
+}
+
+.ledger-net .ledger-label {
+  color: var(--color-board-muted);
+}
+
+.net-positive {
+  color: var(--color-board-type);
+}
+
+.net-negative {
+  color: var(--color-accent);
+}
+
+.section-title {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-section);
+}
+
+.movement-detail {
+  display: block;
+  margin-top: var(--space-3xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.amount-positive {
+  color: var(--color-ink);
+}
+
+.amount-negative {
+  color: var(--color-error);
+}
+
+.amount-neutral {
+  color: var(--color-muted);
+}
+
+.kind-chip {
+  display: inline-block;
+  padding: var(--space-3xs) var(--space-xs);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-input);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.kind-commission_collected {
+  border-color: color-mix(in oklab, var(--color-paid) 45%, transparent);
+  background: var(--color-paid-wash);
+  color: var(--color-paid);
+}
+
+.kind-commission_pending {
+  border-color: color-mix(in oklab, var(--color-pending) 45%, transparent);
+  background: var(--color-pending-wash);
+  color: var(--color-pending);
+}
+
+.kind-expense {
+  border-color: color-mix(in oklab, var(--color-error) 40%, transparent);
+  background: var(--color-error-wash);
+  color: var(--color-error);
+}
+
+@media (max-width: 900px) {
+  .ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ledger-cell:nth-child(3) {
+    border-left: 0;
+  }
+
+  .ledger-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--color-rule);
+  }
+}
+
+@media (max-width: 480px) {
+  .ledger {
+    grid-template-columns: 1fr;
+  }
+
+  .ledger-cell {
+    border-left: 0;
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .ledger-cell:nth-child(n + 2) {
+    border-top: 1px solid var(--color-rule);
+  }
+}

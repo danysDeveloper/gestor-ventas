@@ -1,0 +1,82 @@
+<div class="login-page">
+  <section class="login-sheet" aria-labelledby="login-title">
+    <div class="login-board">
+      <div class="brand-lockup">
+        <svg data-p-icon="shop" aria-hidden="true"></svg>
+        <span>Gestor de Ventas</span>
+      </div>
+      <h1>Cada pedido, comisión y gasto, en su sitio.</h1>
+      <p class="board-copy">
+        Pedidos, cobros y comisiones de tu negocio de ventas por comisión, ordenados en un solo
+        lugar.
+      </p>
+    </div>
+
+    <div class="login-form-panel">
+      <h2 id="login-title">Inicia sesión</h2>
+      <p class="form-lead">Accede con tu email y contraseña.</p>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" aria-label="Inicio de sesión">
+        <div class="field full-width">
+          <label class="field-label" for="login-email">Email</label>
+          <input
+            class="input"
+            id="login-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            enterkeyhint="next"
+          />
+          @if (form.controls.email.hasError('required')) {
+            <small class="field-error">El email es obligatorio</small>
+          }
+          @if (form.controls.email.hasError('email')) {
+            <small class="field-error">Introduce un email válido</small>
+          }
+        </div>
+
+        <div class="field full-width">
+          <label class="field-label" for="login-password">Contraseña</label>
+          <div class="password-field">
+            <input
+              class="input"
+              id="login-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+            />
+            <button
+              type="button"
+              class="btn btn-text btn-icon password-toggle"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword()"
+            >
+              @if (showPassword()) {
+                <svg data-p-icon="eye-slash" aria-hidden="true"></svg>
+              } @else {
+                <svg data-p-icon="eye" aria-hidden="true"></svg>
+              }
+            </button>
+          </div>
+          @if (form.controls.password.hasError('required')) {
+            <small class="field-error">La contraseña es obligatoria</small>
+          }
+        </div>
+
+        @if (errorMessage(); as msg) {
+          <p class="error-message" role="alert">{{ msg }}</p>
+        }
+
+        <button type="submit" class="btn btn-primary btn-block submit-button" [disabled]="loading()">
+          @if (loading()) {
+            <span class="spinner spinner-sm spinner-on-primary" aria-hidden="true"></span>
+          } @else {
+            Entrar
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,67 @@
+<div class="page-header">
+  <h1>Gastos</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nuevo</span>
+  </button>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de gastos">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Categoría</th>
+          <th>Descripción</th>
+          <th class="num-col">Monto</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of expenses(); track e.id) {
+          <tr>
+            <td>{{ e.expenseDate | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ e.category }}</td>
+            <td>{{ e.description ?? '—' }}</td>
+            <td class="num-col">{{ money(e.amount) }}</td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="openEdit(e)"
+                title="Editar"
+                aria-label="Editar gasto"
+              >
+                <svg data-p-icon="pencil" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-text btn-icon btn-sm"
+                (click)="deactivate(e)"
+                title="Eliminar"
+                aria-label="Eliminar gasto"
+              >
+                <svg data-p-icon="trash" aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay gastos registrados.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
