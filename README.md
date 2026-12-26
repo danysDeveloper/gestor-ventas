@@ -265,10 +265,10 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **23 archivos de spec / 122 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+- **24 archivos de spec / 123 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
   estados de pedido, finanzas, modelos, errores de BD), servicios con Supabase mockeado, diálogos,
   primitivas de UI y helpers de SweetAlert2 (confirmación/toast).
-- `npx ng test --watch=false` → **122 passed**.
+- `npx ng test --watch=false` → **123 passed**.
 - `npx ng build` → build de producción correcto: ~**815 kB** iniciales (≈180 kB de transferencia
   estimada) y ~18.5 kB de CSS. El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
@@ -313,7 +313,7 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (122/122 tests, build de producción correcto, revisión visual en
+- **Estado**: funcional y verificado (123/123 tests, build de producción correcto, revisión visual en
   1440 px, 1920 px y móvil).
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.
