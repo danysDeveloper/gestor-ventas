@@ -6,7 +6,7 @@ import { filter } from 'rxjs';
 import { Bars } from '@primeicons/angular/bars';
 import { Box } from '@primeicons/angular/box';
 import { MoneyBill } from '@primeicons/angular/money-bill';
-// import { Receipt } from '@primeicons/angular/receipt';
+import { Receipt } from '@primeicons/angular/receipt';
 import { Shop } from '@primeicons/angular/shop';
 import { SignOut } from '@primeicons/angular/sign-out';
 import { Tag } from '@primeicons/angular/tag';
@@ -35,6 +35,7 @@ const MOBILE_QUERY = '(max-width: 959px)';
     Bars,
     Box,
     MoneyBill,
+    Receipt,
     Shop,
     SignOut,
     Tag,
