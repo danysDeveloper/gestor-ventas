@@ -11,7 +11,7 @@ import {
 } from '../../core/models/commission.model';
 import { ORDER_STATUS_LABELS } from '../../core/order-state';
 import { DateValueAccessorDirective } from '../../shared/ui/date-value-accessor.directive';
-import { ToastService } from '../../shared/ui/toast';
+import { showToast } from '../../shared/ui/swal';
 import { CommissionService } from './commission.service';
 
 const ALL_STATUSES = 'all';
@@ -38,7 +38,6 @@ const endOfDay = (d: Date): Date =>
 })
 export class CommissionsComponent implements OnInit {
   private readonly commissionService = inject(CommissionService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -143,18 +142,10 @@ export class CommissionsComponent implements OnInit {
     if (ids.length === 0) return;
     try {
       await this.commissionService.settle(ids);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Comisiones marcadas como cobradas',
-        life: 3000,
-      });
+      showToast('success', 'Comisiones marcadas como cobradas', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudieron marcar las comisiones',
-        life: 4000,
-      });
+      showToast('error', 'No se pudieron marcar las comisiones', 4000);
     }
   }
 
@@ -162,18 +153,10 @@ export class CommissionsComponent implements OnInit {
     if (ids.length === 0) return;
     try {
       await this.commissionService.unsettle(ids);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Comisiones desmarcadas',
-        life: 3000,
-      });
+      showToast('success', 'Comisiones desmarcadas', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudieron desmarcar las comisiones',
-        life: 4000,
-      });
+      showToast('error', 'No se pudieron desmarcar las comisiones', 4000);
     }
   }
 

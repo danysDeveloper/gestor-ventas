@@ -154,7 +154,7 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
 
             <button
               type="button"
-              class="btn btn-danger-text btn-icon btn-sm"
+              class="btn btn-danger-text btn-icon btn-sm item-remove"
               (click)="removeItem($index)"
               title="Quitar ítem"
               aria-label="Quitar ítem"
@@ -212,21 +212,33 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
       flex-direction: column;
       gap: var(--space-2xs);
     }
-    /* Las filas alinean por abajo: labels arriba, controles en una misma línea. */
+    /* Grid + subgrid: labels, controles y errores comparten filas entre columnas,
+       así los inputs no se desplazan cuando aparece un error de validación. */
     .item-row {
-      display: flex;
-      align-items: flex-end;
-      gap: var(--space-xs);
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) 1.4fr auto;
+      grid-template-rows: auto auto auto;
+      column-gap: var(--space-xs);
+      row-gap: var(--space-2xs);
+      align-items: start;
     }
-    .item-product { flex: 3; min-width: 0; }
-    .item-qty { flex: 1; min-width: 0; }
-    .item-price { flex: 1; min-width: 0; }
+    .item-row > .field {
+      display: grid;
+      grid-row: 1 / span 3;
+      /* Fallback sin subgrid: cada campo conserva sus propias filas. */
+      grid-template-rows: auto auto auto;
+      grid-template-rows: subgrid;
+    }
+    .item-product { grid-column: 1; }
+    .item-qty { grid-column: 2; }
+    .item-price { grid-column: 3; }
     .item-totals {
-      flex: 1.4;
+      grid-column: 4;
+      grid-row: 2;
+      align-self: center;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding-bottom: var(--space-3xs);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
       font-size: var(--text-xs);
@@ -234,6 +246,11 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
       white-space: nowrap;
     }
     .item-line-total { font-weight: 500; color: var(--color-ink); }
+    .item-remove {
+      grid-column: 5;
+      grid-row: 2;
+      align-self: center;
+    }
     .order-totals {
       margin-top: var(--space-md);
       margin-left: auto;

@@ -6,7 +6,7 @@ import { Trash } from '@primeicons/angular/trash';
 import type { Channel, ChannelInput } from '../../core/models/channel.model';
 import { isUniqueViolation } from '../../core/db-errors';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ChannelsService } from './channels.service';
 import { ChannelsFormDialogComponent } from './channels-form-dialog.component';
 
@@ -19,7 +19,6 @@ import { ChannelsFormDialogComponent } from './channels-form-dialog.component';
 export class ChannelsComponent implements OnInit {
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -71,49 +70,37 @@ export class ChannelsComponent implements OnInit {
       try {
         if (channel) {
           await this.channelsService.update(channel.id, input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Canal actualizado',
-            life: 3000,
-          });
+          showToast('success', 'Canal actualizado', 3000);
         } else {
           await this.channelsService.create(input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Canal creado',
-            life: 3000,
-          });
+          showToast('success', 'Canal creado', 3000);
         }
         await this.load();
       } catch (e) {
         const msg = isUniqueViolation(e)
           ? 'Ya existe un canal con ese nombre.'
           : 'No se pudo guardar el canal';
-        this.toast.add({
-          severity: 'error',
-          summary: msg,
-          life: 5000,
-        });
+        showToast('error', msg, 5000);
       }
     });
   }
 
   async deactivate(channel: Channel): Promise<void> {
-    if (!confirm(`¿Eliminar el canal "${channel.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Eliminar canal',
+      text: `¿Eliminar el canal "${channel.name}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
     try {
       await this.channelsService.remove(channel.id);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Canal eliminado',
-        life: 3000,
-      });
+      showToast('success', 'Canal eliminado', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo eliminar el canal',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo eliminar el canal', 4000);
     }
   }
 }

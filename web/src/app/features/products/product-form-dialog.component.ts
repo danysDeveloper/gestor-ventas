@@ -44,9 +44,18 @@ interface ExistingImage {
       <div class="row">
         <div class="field third-width">
           <label class="field-label" for="product-sku">SKU</label>
-          <input class="input" id="product-sku" formControlName="sku" autocomplete="off" />
-          @if (form.controls.sku.hasError('required')) {
-            <small class="field-error">El SKU es obligatorio</small>
+          <input
+            class="input"
+            id="product-sku"
+            formControlName="sku"
+            readonly
+            [placeholder]="isEdit ? '' : 'Automático'"
+            [attr.aria-describedby]="isEdit ? null : 'product-sku-hint'"
+          />
+          @if (!isEdit) {
+            <small class="field-hint" id="product-sku-hint">
+              Se genera automáticamente al crear el producto
+            </small>
           }
         </div>
 
@@ -310,6 +319,15 @@ interface ExistingImage {
     }
     .third-width { flex: 1; min-width: 0; }
     .two-thirds-width { flex: 2; min-width: 0; }
+    #product-sku[readonly] {
+      background: var(--color-paper-2);
+      color: var(--color-ink-2);
+    }
+    .field-hint {
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      line-height: 1.4;
+    }
     .commission-row { align-items: flex-start; }
     .commission-type {
       display: flex;
@@ -400,7 +418,8 @@ export class ProductFormDialogComponent implements OnInit, OnDestroy {
   ];
 
   readonly form = this.fb.group({
-    sku: [this.data?.product?.sku ?? '', Validators.required],
+    // Solo lectura: al crear lo genera la base de datos; al editar se muestra el existente.
+    sku: [this.data?.product?.sku ?? ''],
     name: [this.data?.product?.name ?? '', Validators.required],
     description: [this.data?.product?.description ?? ''],
     price: [this.data?.product?.price ?? (null as number | null), [Validators.required, Validators.min(0)]],
@@ -526,7 +545,6 @@ export class ProductFormDialogComponent implements OnInit, OnDestroy {
     if (validateCommission(commissionType, commissionValue)) return;
 
     const input: ProductInput = {
-      sku: (v.sku ?? '').trim(),
       name: (v.name ?? '').trim(),
       description: v.description?.trim() || undefined,
       price: Number(v.price ?? 0),

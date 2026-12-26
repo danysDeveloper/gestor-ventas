@@ -1,8 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Receipt } from '@primeicons/angular/receipt';
+// import { RouterLink } from '@angular/router';
+// import { Receipt } from '@primeicons/angular/receipt';
 import {
   MOVEMENT_KIND_LABELS,
   currentMonthRange,
@@ -22,7 +22,7 @@ const EMPTY_SUMMARY: FinanceSummary = {
 
 @Component({
   selector: 'app-finance',
-  imports: [DatePipe, FormsModule, RouterLink, DateValueAccessorDirective, Receipt],
+  imports: [DatePipe, FormsModule, DateValueAccessorDirective],
   templateUrl: './finance.component.html',
   styleUrl: './finance.component.scss',
 })

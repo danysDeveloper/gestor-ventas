@@ -5,7 +5,7 @@ import { Plus } from '@primeicons/angular/plus';
 import { Trash } from '@primeicons/angular/trash';
 import type { Expense, ExpenseInput } from '../../core/models/expense.model';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ExpenseService } from './expense.service';
 import { ExpenseFormDialogComponent } from './expense-form-dialog.component';
 
@@ -18,7 +18,6 @@ import { ExpenseFormDialogComponent } from './expense-form-dialog.component';
 export class ExpensesComponent implements OnInit {
   private readonly expenseService = inject(ExpenseService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -61,48 +60,34 @@ export class ExpensesComponent implements OnInit {
       try {
         if (expense) {
           await this.expenseService.update(expense.id, input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Gasto actualizado',
-            life: 3000,
-          });
+          showToast('success', 'Gasto actualizado', 3000);
         } else {
           await this.expenseService.create(input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Gasto creado',
-            life: 3000,
-          });
+          showToast('success', 'Gasto creado', 3000);
         }
         await this.load();
       } catch {
-        this.toast.add({
-          severity: 'error',
-          summary: 'No se pudo guardar el gasto',
-          life: 4000,
-        });
+        showToast('error', 'No se pudo guardar el gasto', 4000);
       }
     });
   }
 
   async deactivate(expense: Expense): Promise<void> {
-    if (!confirm(`¿Eliminar el gasto "${expense.category}" por $${expense.amount.toFixed(2)}?`)) {
-      return;
-    }
+    const confirmed = await confirmAction({
+      title: 'Eliminar gasto',
+      text: `¿Eliminar el gasto "${expense.category}" por $${expense.amount.toFixed(2)}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
     try {
       await this.expenseService.remove(expense.id);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Gasto eliminado',
-        life: 3000,
-      });
+      showToast('success', 'Gasto eliminado', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo eliminar el gasto',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo eliminar el gasto', 4000);
     }
   }
 

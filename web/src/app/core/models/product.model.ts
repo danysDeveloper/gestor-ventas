@@ -34,9 +34,8 @@ export interface Product {
   updatedAt: string;
 }
 
-/** Datos editables de un producto (sin id, imágenes ni timestamps). */
+/** Datos editables de un producto (sin id, SKU, imágenes ni timestamps). */
 export interface ProductInput {
-  sku: string;
   name: string;
   description?: string;
   price: number;
@@ -109,10 +108,12 @@ export function mapProduct(row: ProductRow, channelIds: string[] = []): Product 
   };
 }
 
-/** Convierte input de dominio al payload snake_case para insert/update. */
+/**
+ * Convierte input de dominio al payload snake_case para insert/update.
+ * No incluye `sku`: lo genera la base de datos al crear y no se modifica al editar.
+ */
 export function toProductRow(input: ProductInput): ProductWriteRow {
   return {
-    sku: input.sku,
     name: input.name,
     description: input.description ?? null,
     price: input.price,

@@ -5,7 +5,7 @@ import { Plus } from '@primeicons/angular/plus';
 import { Search } from '@primeicons/angular/search';
 import type { Customer, CustomerInput } from '../../core/models/customer.model';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { CustomerService } from './customer.service';
 import { CustomerFormDialogComponent } from './customer-form-dialog.component';
 
@@ -18,7 +18,6 @@ import { CustomerFormDialogComponent } from './customer-form-dialog.component';
 export class CustomersComponent implements OnInit {
   private readonly customerService = inject(CustomerService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -72,46 +71,34 @@ export class CustomersComponent implements OnInit {
       try {
         if (customer) {
           await this.customerService.update(customer.id, input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Cliente actualizado',
-            life: 3000,
-          });
+          showToast('success', 'Cliente actualizado', 3000);
         } else {
           await this.customerService.create(input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Cliente creado',
-            life: 3000,
-          });
+          showToast('success', 'Cliente creado', 3000);
         }
         await this.load();
       } catch {
-        this.toast.add({
-          severity: 'error',
-          summary: 'No se pudo guardar el cliente',
-          life: 4000,
-        });
+        showToast('error', 'No se pudo guardar el cliente', 4000);
       }
     });
   }
 
   async deactivate(customer: Customer): Promise<void> {
-    if (!confirm(`¿Desactivar al cliente "${customer.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Desactivar cliente',
+      text: `¿Desactivar al cliente "${customer.name}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Desactivar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
     try {
       await this.customerService.remove(customer.id);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Cliente desactivado',
-        life: 3000,
-      });
+      showToast('success', 'Cliente desactivado', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo desactivar el cliente',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo desactivar el cliente', 4000);
     }
   }
 }

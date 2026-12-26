@@ -5,7 +5,7 @@ import { ArrowLeft } from '@primeicons/angular/arrow-left';
 import { roundMoney } from '../../core/commission';
 import type { OrderStatus, OrderWithItems } from '../../core/models/order.model';
 import { ORDER_FLOW, ORDER_STATUS_LABELS, canTransition } from '../../core/order-state';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ChannelsService } from '../catalog/channels.service';
 import { OrderService } from './order.service';
 
@@ -26,7 +26,6 @@ export class OrderDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly orderService = inject(OrderService);
   private readonly channelsService = inject(ChannelsService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -108,23 +107,23 @@ export class OrderDetailComponent implements OnInit {
     if (!order || this.transitioning()) return;
     const label = ORDER_STATUS_LABELS[to];
     const verb = to === 'cancelled' ? 'cancelar' : to === 'returned' ? 'marcar como devuelto' : `marcar como "${label}"`;
-    if (!confirm(`¿Confirmas ${verb} el pedido?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Cambiar estado del pedido',
+      text: `¿Confirmas ${verb} el pedido?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Confirmar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
 
     this.transitioning.set(true);
     try {
       const updated = await this.orderService.updateStatus(order.id, to);
-      this.toast.add({
-        severity: 'success',
-        summary: `Pedido: ${label}`,
-        life: 3000,
-      });
+      showToast('success', `Pedido: ${label}`, 3000);
       await this.load(updated.id);
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo cambiar el estado del pedido',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo cambiar el estado del pedido', 4000);
     } finally {
       this.transitioning.set(false);
     }

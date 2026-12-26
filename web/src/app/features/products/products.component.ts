@@ -11,7 +11,7 @@ import type { Supplier } from '../../core/models/supplier.model';
 import { commissionLabel, type Product, type ProductFormResult } from '../../core/models/product.model';
 import { isUniqueViolation } from '../../core/db-errors';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ProductService } from './product.service';
 import { SupplierService } from '../suppliers/supplier.service';
 import { ProductFormDialogComponent } from './product-form-dialog.component';
@@ -32,7 +32,6 @@ export class ProductsComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly supplierService = inject(SupplierService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -152,17 +151,13 @@ export class ProductsComponent implements OnInit {
           ? await this.productService.update(product.id, result.input)
           : await this.productService.create(result.input);
         await this.applyImageChanges(saved.id, result);
-        this.toast.add({
-          severity: 'success',
-          summary: product ? 'Producto actualizado' : 'Producto creado',
-          life: 3000,
-        });
+        showToast('success', product ? 'Producto actualizado' : 'Producto creado', 3000);
         await this.load();
       } catch (e) {
         const msg = isUniqueViolation(e)
           ? 'El SKU ya existe. Usa uno diferente.'
           : 'No se pudo guardar el producto';
-        this.toast.add({ severity: 'error', summary: msg, life: 5000 });
+        showToast('error', msg, 5000);
       }
     });
   }
@@ -178,21 +173,21 @@ export class ProductsComponent implements OnInit {
   }
 
   async deactivate(product: Product): Promise<void> {
-    if (!confirm(`¿Eliminar el producto "${product.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Eliminar producto',
+      text: `¿Eliminar el producto "${product.name}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
     try {
       await this.productService.remove(product.id);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Producto eliminado',
-        life: 3000,
-      });
+      showToast('success', 'Producto eliminado', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo eliminar el producto',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo eliminar el producto', 4000);
     }
   }
 }

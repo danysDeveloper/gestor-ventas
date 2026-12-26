@@ -9,7 +9,7 @@ import type { Supplier } from '../../core/models/supplier.model';
 import { commissionLabel, type Product, type ProductFormResult } from '../../core/models/product.model';
 import { isUniqueViolation } from '../../core/db-errors';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { showToast } from '../../shared/ui/swal';
 import { ProductService } from './product.service';
 import { SupplierService } from '../suppliers/supplier.service';
 import { ChannelsService } from '../catalog/channels.service';
@@ -38,7 +38,6 @@ export class ProductDetailComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -145,17 +144,13 @@ export class ProductDetailComponent implements OnInit {
         if (result.newFiles.length > 0) {
           await this.productService.uploadImages(saved.id, result.newFiles);
         }
-        this.toast.add({
-          severity: 'success',
-          summary: 'Producto actualizado',
-          life: 3000,
-        });
+        showToast('success', 'Producto actualizado', 3000);
         await this.load(saved.id);
       } catch (e) {
         const msg = isUniqueViolation(e)
           ? 'El SKU ya existe. Usa uno diferente.'
           : 'No se pudo guardar el producto';
-        this.toast.add({ severity: 'error', summary: msg, life: 5000 });
+        showToast('error', msg, 5000);
       }
     });
   }

@@ -69,19 +69,16 @@ describe('mapProduct', () => {
 });
 
 describe('toProductRow', () => {
-  it('convierte input a snake_case con nulls', () => {
-    expect(
-      toProductRow({
-        sku: 'S1',
-        name: 'P',
-        price: 10,
-        commissionType: 'fixed',
-        commissionValue: 5,
-        status: 'draft',
-        channelIds: [],
-      }),
-    ).toEqual({
-      sku: 'S1',
+  it('convierte input a snake_case con nulls y omite sku (lo genera la base de datos)', () => {
+    const row = toProductRow({
+      name: 'P',
+      price: 10,
+      commissionType: 'fixed',
+      commissionValue: 5,
+      status: 'draft',
+      channelIds: [],
+    });
+    expect(row).toEqual({
       name: 'P',
       description: null,
       price: 10,
@@ -92,6 +89,7 @@ describe('toProductRow', () => {
       stock: null,
       status: 'draft',
     });
+    expect('sku' in row).toBe(false);
   });
 });
 

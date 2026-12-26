@@ -8,7 +8,7 @@ import type { Channel } from '../../core/models/channel.model';
 import type { Order, OrderInput, OrderStatus } from '../../core/models/order.model';
 import { ORDER_STATUS_LABELS } from '../../core/order-state';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { showToast } from '../../shared/ui/swal';
 import { ChannelsService } from '../catalog/channels.service';
 import { OrderService } from './order.service';
 import { OrderFormDialogComponent } from './order-form-dialog.component';
@@ -26,7 +26,6 @@ export class OrdersComponent implements OnInit {
   private readonly orderService = inject(OrderService);
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   readonly loading = signal(true);
@@ -88,18 +87,10 @@ export class OrdersComponent implements OnInit {
       if (!input) return;
       try {
         const order = await this.orderService.create(input);
-        this.toast.add({
-          severity: 'success',
-          summary: 'Pedido creado',
-          life: 3000,
-        });
+        showToast('success', 'Pedido creado', 3000);
         await this.router.navigate(['/orders', order.id]);
       } catch {
-        this.toast.add({
-          severity: 'error',
-          summary: 'No se pudo crear el pedido',
-          life: 4000,
-        });
+        showToast('error', 'No se pudo crear el pedido', 4000);
       }
     });
   }

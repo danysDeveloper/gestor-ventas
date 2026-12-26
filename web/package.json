@@ -19,9 +19,11 @@
     "@angular/router": "^22.3.0",
     "@primeicons/angular": "^8.1.0",
     "@supabase/supabase-js": "^2.121.0",
+    "@sweetalert2/ngx-sweetalert2": "^15.0.1",
     "@tailwindcss/postcss": "^4.3.5",
     "postcss": "^8.5.35",
     "rxjs": "~7.8.0",
+    "sweetalert2": "^11.26.31",
     "tailwindcss": "^4.3.5",
     "tslib": "^2.3.0"
   },

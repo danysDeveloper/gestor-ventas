@@ -11,9 +11,10 @@ catálogo de productos y proveedores, canales de venta, clientes, pedidos con fl
 comisiones con liquidación manual, gastos y dashboard financiero.
 
 La interfaz sigue la estructura del dashboard [Avalon](https://avalon.primeng.dev/dashboard/e-commerce)
-adaptada a la paleta **Coral**, y está construida con **Angular 22 + Tailwind CSS v4**, sin librerías
-de componentes (sin PrimeNG, Angular Material ni CDK): controles nativos, `<dialog>` nativo para
-modales y primitivas propias de UI.
+adaptada a la paleta **Coral**, y está construida con **Angular 22 + Tailwind CSS v4**; usa primitivas
+propias de UI, `<dialog>` nativo para modales, y [SweetAlert2](https://sweetalert2.github.io/)
+( + su integración Angular `@sweetalert2/ngx-sweetalert2`) para confirmaciones y toasts. Sin
+librerías de componentes (sin PrimeNG, Angular Material ni CDK).
 
 ![Productos](docs/screenshots/productos.png)
 
@@ -37,7 +38,8 @@ modales y primitivas propias de UI.
 
 - **Autenticación** — inicio de sesión con email y contraseña (Supabase Auth), guard de rutas para el
   área privada, sesión persistida y cierre de sesión.
-- **Productos** — CRUD con SKU único, nombre, descripción, precio público, proveedor, costo, stock,
+- **Productos** — CRUD con SKU único automático (`PRO-0002`, generado en Postgres y de solo lectura),
+  nombre, descripción, precio público, proveedor, costo, stock,
   comisión (porcentaje o monto fijo), estado (Borrador / Publicado / Pausado), canales de venta y hasta
   6 imágenes en un bucket privado con signed URLs. Búsqueda por SKU, nombre, descripción o proveedor y
   vista de detalle con galería.
@@ -58,8 +60,8 @@ modales y primitivas propias de UI.
   comisiones pendientes (informativas, fuera del neto), gastos y neto (`cobradas − gastos`), más una
   tabla de movimientos unificados ordenada por fecha.
 - **UI/UX** — sidebar blanca flotante y drawer en móvil, controles compactos de 36 px, modales
-  accesibles con `<dialog>` nativo (focus trap, `Esc`, backdrop), toasts con `aria-live`, estados de
-  carga/vacío/error, foco visible y enlace «Saltar al contenido».
+  accesibles con `<dialog>` nativo (focus trap, `Esc`, backdrop), confirmaciones y toasts con
+  SweetAlert2 (WAI-ARIA), estados de carga/vacío/error, foco visible y enlace «Saltar al contenido».
 
 ## Stack tecnológico
 
@@ -68,6 +70,7 @@ modales y primitivas propias de UI.
 | Framework | Angular 22 (standalone, signals, Reactive Forms, Router con input binding) |
 | Estilos | Tailwind CSS v4 vía `@tailwindcss/postcss` + tokens `@theme static` y clases compartidas en `src/styles.css` |
 | Iconos | `@primeicons/angular` (componentes SVG standalone) |
+| UI de popups/notificaciones | [SweetAlert2](https://sweetalert2.github.io/) + `@sweetalert2/ngx-sweetalert2` (confirmaciones y toasts) |
 | Backend | Supabase: Postgres + PostgREST, Auth y Storage con Row Level Security (RLS) |
 | Lenguaje | TypeScript 6 |
 | Tests | Vitest 5 + jsdom |
@@ -109,7 +112,9 @@ gestor-ventas/
 │   └── screenshots/           # Capturas usadas en este README
 ├── odd/tasks/                 # Documentos ODD: spec, decisiones y evidencia de verificación
 ├── supabase/migrations/
-│   └── 0001_init.sql          # Esquema, triggers, índices, RLS y bucket de Storage
+│   ├── 0001_init.sql          # Esquema, triggers, índices, RLS y bucket de Storage
+│   ├── 0002_grants.sql        # Grants explícitos de la Data API para authenticated
+│   └── 0003_auto_sku.sql      # Secuencia + trigger del SKU automático (PRO-0002)
 └── web/                       # Aplicación Angular 22
     ├── public/_redirects      # Fallback SPA para Cloudflare Pages
     ├── .postcssrc.json        # Plugin @tailwindcss/postcss
@@ -122,7 +127,7 @@ gestor-ventas/
         │   ├── app.ts / app.html
         │   ├── core/          # Modelos, lógica de dominio pura, auth, guard y cliente Supabase
         │   ├── features/      # Páginas, diálogos y servicios por módulo de negocio
-        │   └── shared/ui/     # ModalService/ModalRef, ToastService, DateValueAccessor
+        │   └── shared/ui/     # ModalService/ModalRef, helpers de Swal (confirmación/toast), DateValueAccessor
         ├── environments/      # URL y publishable key de Supabase
         ├── styles.css         # Tailwind v4 + tokens Coral + clases compartidas
         ├── index.html
@@ -136,8 +141,8 @@ gestor-ventas/
   los componentes solo consumen esas clases. Los tokens de color, tipografía y radios viven en un
   bloque `@theme static` (Tailwind v4).
 - **Primitivas propias en `shared/ui/`** — `ModalService` + `ModalRef` + `MODAL_DATA` + `UiModalHost`
-  (sobre `<dialog>` nativo), `ToastService` + `UiToasts` (`role="status"`, `aria-live="polite"`) y
-  `DateValueAccessorDirective` para `<input type="date">` con `Date`.
+  (sobre `<dialog>` nativo) y helpers de SweetAlert2 (`confirmAction`/`showToast`) para
+  confirmaciones y toasts, más `DateValueAccessorDirective` para `<input type="date">` con `Date`.
 - **Controles nativos** — `<select>`, `<input type="date">`, checkbox, radios segmentados y
   `<dialog>`; sin dependencias de UI pesadas.
 - **Lógica de dominio pura y testeada** — `commission.ts` (redondeo monetario y comisión por línea),
@@ -178,9 +183,13 @@ npm ci
 ### 2. Configurar Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Ejecuta [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) en el **SQL Editor**
-   del proyecto. La migración crea las tablas, triggers, índices, políticas RLS y el bucket privado
-   `product-images`.
+2. Ejecuta en orden [`0001_init.sql`](supabase/migrations/0001_init.sql),
+   [`0002_grants.sql`](supabase/migrations/0002_grants.sql) y
+   [`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql) en el **SQL Editor** del proyecto.
+   `0001_init.sql` crea las tablas, triggers, índices, políticas RLS y el bucket privado
+   `product-images`; `0002_grants.sql` concede los permisos explícitos a `authenticated` que Supabase
+   exige desde 2026 para exponer tablas nuevas a la Data API (sin ellos, PostgREST devuelve `42501`);
+   `0003_auto_sku.sql` crea la secuencia y el trigger que generan el SKU automático `PRO-0002`.
 3. En **Authentication → Users**, crea el usuario con el que entrarás a la app (email + contraseña).
    La app está pensada para un único usuario: desactiva el registro público en
    **Authentication → Sign In / Providers → Email → «Allow new users to sign up»**.
@@ -211,12 +220,15 @@ La aplicación redirige a `/login`; tras autenticarte entra en `/products`.
 
 ## Base de datos
 
-El esquema completo está en [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql).
+El esquema completo está en [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql),
+los permisos explícitos de la Data API en
+[`supabase/migrations/0002_grants.sql`](supabase/migrations/0002_grants.sql) y el SKU automático en
+[`supabase/migrations/0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql).
 
 | Tabla | Propósito |
 |---|---|
 | `suppliers` | Proveedores (contacto, notas, soft delete) |
-| `products` | Catálogo: SKU único, precio, costo, stock, comisión (`percent`/`fixed`), estado, imágenes y soft delete |
+| `products` | Catálogo: SKU único automático (`PRO-0002`), precio, costo, stock, comisión (`percent`/`fixed`), estado, imágenes y soft delete |
 | `channels` | Canales de venta (activo/inactivo, soft delete) |
 | `product_channels` | Relación N:M entre productos y canales |
 | `customers` | Clientes (contacto, dirección, notas, soft delete) |
@@ -225,11 +237,18 @@ El esquema completo está en [`supabase/migrations/0001_init.sql`](supabase/migr
 | `commissions` | Comisiones por pedido/línea (`pending` / `settled`, `settled_at`) |
 | `expenses` | Gastos por categoría, importe y fecha (soft delete) |
 
-- **RLS** — todas las tablas tienen Row Level Security activado con una política `owner_all` para el rol
-  `authenticated`. El acceso anónimo queda bloqueado; la autorización es de «usuario único».
+- **Grants + RLS** — `0002_grants.sql` concede `select, insert, update, delete` sobre las 9 tablas a
+  `authenticated` (sin grants a `anon`). Todas las tablas tienen Row Level Security activado con una
+  política `owner_all` para `authenticated`; el acceso anónimo queda bloqueado y la autorización es de
+  «usuario único».
+- **SKU automático** — `0003_auto_sku.sql` crea la secuencia `public.products_sku_seq` (empieza en 2)
+  y el trigger `products_auto_sku` (`before insert`) que asigna `PRO-` + 4 dígitos cuando el cliente no
+  envía `sku`. El SKU existente `0001` no se renombra. La app lo muestra en solo lectura (en creación
+  como «Automático») y no lo envía en `create`/`update`.
 - **Storage** — bucket privado `product-images` con política para `authenticated`; las imágenes se
   muestran mediante signed URLs generadas desde el frontend.
-- **Triggers** — `updated_at` se actualiza automáticamente en las tablas que lo tienen.
+- **Triggers** — `updated_at` se actualiza automáticamente en las tablas que lo tienen y
+  `products_auto_sku` genera el SKU al insertar un producto.
 
 ## Scripts disponibles
 
@@ -246,10 +265,10 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **23 archivos de spec / 120 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
-  estados de pedido, finanzas, modelos, errores de BD), servicios con Supabase mockeado, diálogos y
-  primitivas de UI.
-- `npx ng test --watch=false` → **120 passed**.
+- **23 archivos de spec / 122 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+  estados de pedido, finanzas, modelos, errores de BD), servicios con Supabase mockeado, diálogos,
+  primitivas de UI y helpers de SweetAlert2 (confirmación/toast).
+- `npx ng test --watch=false` → **122 passed**.
 - `npx ng build` → build de producción correcto: ~**815 kB** iniciales (≈180 kB de transferencia
   estimada) y ~18.5 kB de CSS. El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
@@ -294,7 +313,7 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (120/120 tests, build de producción correcto, revisión visual en
+- **Estado**: funcional y verificado (122/122 tests, build de producción correcto, revisión visual en
   1440 px, 1920 px y móvil).
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.

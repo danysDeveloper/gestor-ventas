@@ -3,7 +3,6 @@ import { of } from 'rxjs';
 import { SuppliersComponent } from './suppliers.component';
 import { SupplierService } from './supplier.service';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
 
 describe('SuppliersComponent', () => {
   let fixture: ComponentFixture<SuppliersComponent>;
@@ -17,7 +16,6 @@ describe('SuppliersComponent', () => {
           provide: ModalService,
           useValue: { open: () => ({ onClose: () => of(undefined) }) },
         },
-        { provide: ToastService, useValue: { add: () => undefined } },
       ],
     }).compileComponents();
 

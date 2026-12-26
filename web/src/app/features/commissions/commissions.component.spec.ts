@@ -4,7 +4,6 @@ import { provideRouter } from '@angular/router';
 import { CommissionsComponent } from './commissions.component';
 import { CommissionService } from './commission.service';
 import type { CommissionEntry } from '../../core/models/commission.model';
-import { ToastService } from '../../shared/ui/toast';
 
 const entry = (over: Partial<CommissionEntry> = {}): CommissionEntry => ({
   id: 'comm-1',
@@ -39,7 +38,6 @@ describe('CommissionsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: CommissionService, useValue: service },
-        { provide: ToastService, useValue: { add: () => {} } },
       ],
     }).compileComponents();
 

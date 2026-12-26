@@ -5,7 +5,7 @@ import { Plus } from '@primeicons/angular/plus';
 import { Search } from '@primeicons/angular/search';
 import type { Supplier, SupplierInput } from '../../core/models/supplier.model';
 import { ModalService } from '../../shared/ui/modal';
-import { ToastService } from '../../shared/ui/toast';
+import { confirmAction, showToast } from '../../shared/ui/swal';
 import { SupplierService } from './supplier.service';
 import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
 
@@ -18,7 +18,6 @@ import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
 export class SuppliersComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly modal = inject(ModalService);
-  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -72,46 +71,34 @@ export class SuppliersComponent implements OnInit {
       try {
         if (supplier) {
           await this.supplierService.update(supplier.id, input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Proveedor actualizado',
-            life: 3000,
-          });
+          showToast('success', 'Proveedor actualizado', 3000);
         } else {
           await this.supplierService.create(input);
-          this.toast.add({
-            severity: 'success',
-            summary: 'Proveedor creado',
-            life: 3000,
-          });
+          showToast('success', 'Proveedor creado', 3000);
         }
         await this.load();
       } catch {
-        this.toast.add({
-          severity: 'error',
-          summary: 'No se pudo guardar el proveedor',
-          life: 4000,
-        });
+        showToast('error', 'No se pudo guardar el proveedor', 4000);
       }
     });
   }
 
   async deactivate(supplier: Supplier): Promise<void> {
-    if (!confirm(`¿Desactivar al proveedor "${supplier.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Desactivar proveedor',
+      text: `¿Desactivar al proveedor "${supplier.name}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Desactivar',
+      cancelButtonText: 'Cancelar',
+    });
+    if (!confirmed) return;
     try {
       await this.supplierService.remove(supplier.id);
-      this.toast.add({
-        severity: 'success',
-        summary: 'Proveedor desactivado',
-        life: 3000,
-      });
+      showToast('success', 'Proveedor desactivado', 3000);
       await this.load();
     } catch {
-      this.toast.add({
-        severity: 'error',
-        summary: 'No se pudo desactivar al proveedor',
-        life: 4000,
-      });
+      showToast('error', 'No se pudo desactivar al proveedor', 4000);
     }
   }
 }

@@ -10,7 +10,7 @@ import { CustomersComponent } from './features/customers/customers.component';
 import { OrdersComponent } from './features/orders/orders.component';
 import { OrderDetailComponent } from './features/orders/order-detail.component';
 import { CommissionsComponent } from './features/commissions/commissions.component';
-import { ExpensesComponent } from './features/expenses/expenses.component';
+// import { ExpensesComponent } from './features/expenses/expenses.component';
 import { FinanceComponent } from './features/finance/finance.component';
 
 export const routes: Routes = [
@@ -61,11 +61,11 @@ export const routes: Routes = [
         component: CommissionsComponent,
         title: 'Comisiones — Gestor de Ventas',
       },
-      {
-        path: 'expenses',
-        component: ExpensesComponent,
-        title: 'Gastos — Gestor de Ventas',
-      },
+      // {
+      //   path: 'expenses',
+      //   component: ExpensesComponent,
+      //   title: 'Gastos — Gestor de Ventas',
+      // },
       {
         path: 'finance',
         component: FinanceComponent,
