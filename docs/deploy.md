@@ -4,7 +4,16 @@ La app Angular vive en `web/`. Cloudflare Pages sirve el build estático
 (`ng build` → `web/dist/web/browser`) y `_redirects` (en `web/public/`, se copia
 al output) reescribe cualquier ruta a `index.html` para el routing del SPA.
 
-## Configuración inicial
+## Estado actual
+
+- Proyecto de Pages: **`gestorventas`** → <https://gestorventas.pages.dev>
+  (subida directa con Wrangler, sin integración Git; rama de producción `main`).
+- Cada despliegue se hace manualmente con Wrangler (ver
+  [Despliegue manual con Wrangler CLI](#despliegue-manual-con-wrangler-cli)).
+- `gestor-ventas.pages.dev` es un proyecto anterior de otra cuenta de
+  Cloudflare, independiente de este; no se debe modificar.
+
+## Configuración inicial (si se conecta el repositorio a Git)
 
 1. **Crear el proyecto en Cloudflare Pages**
    - Dashboard → Workers & Pages → Create → Pages → Connect to Git.
@@ -43,14 +52,16 @@ al output) reescribe cualquier ruta a `index.html` para el routing del SPA.
 - En local: `cd web && npx ng build && npx serve dist/web/browser` (o cualquier
   servidor estático) y comprobar el mismo comportamiento de rutas.
 
-## Alternativa: Wrangler CLI
+## Despliegue manual con Wrangler CLI
 
-Si se prefiere despliegue manual sin conectar Git:
+Es el método usado por el proyecto actual (`gestorventas`):
 
 ```bash
 cd web
 npx ng build
-npx wrangler pages deploy dist/web/browser --project-name=gestor-ventas
+npx wrangler pages deploy dist/web/browser --project-name=gestorventas --branch=main
 ```
 
 Requiere `wrangler login` o `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
+El proyecto `gestorventas` ya existe en la cuenta como proyecto Pages clásico,
+así que el comando sube el build directamente sin `--force`.
