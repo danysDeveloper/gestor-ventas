@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { supabase } from '../../core/supabase.client';
 import {
+  isCommissionExcluded,
   mapCommissionEntry,
   type CommissionEntry,
   type CommissionJoinRow,
@@ -18,26 +19,27 @@ export interface CommissionFilter {
 /**
  * Capa de datos de comisiones (liquidación manual).
  *
- * `list` joinea `orders` y `order_items` para mostrar pedido, producto y
- * estado del pedido, y excluye las comisiones de pedidos `cancelled`/
- * `returned` (las filas existen, pero no son cobrables). La liquidación es
- * manual: `settle`/`unsettle` solo cambian status/settled_at.
+ * `list` joinea los tres orígenes (pedidos, ventas mayoristas,
+ * reservas de importación) y excluye las comisiones de negocios
+ * cancelados/devueltos/canceladas (las filas existen, pero no son
+ * cobrables). La liquidación es manual: `settle`/`unsettle` solo
+ * cambian status/settled_at.
  */
 @Injectable({ providedIn: 'root' })
 export class CommissionService {
   private readonly table = () => supabase.from('commissions');
 
   /**
-   * Lista comisiones con datos del pedido e ítem, ordenadas por creación
-   * desc. Excluye pedidos cancelled/returned vía filtro en el embed.
+   * Lista comisiones con datos del negocio de origen e ítem,
+   * ordenadas por creación desc. Los embeds son LEFT JOIN para no descartar
+   * orígenes con `order_id` nulo; los negocios cancelados/devueltos se
+   * excluyen en cliente con `isCommissionExcluded`.
    */
   async list(filter: CommissionFilter = {}): Promise<CommissionEntry[]> {
-    // `orders!inner` + filtro sobre el embed: sin inner join el filtro solo
-    // anula el embed (LEFT JOIN) y las comisiones de pedidos cancelled/
-    // returned seguirían devolviéndose.
     let query = this.table()
-      .select('*, order:orders!inner(*), item:order_items(product_name)')
-      .not('order.status', 'in', '(cancelled,returned)')
+      .select(
+        '*, order:orders(*), wholesale_order:wholesale_orders(*), reservation:import_reservations(*), item:order_items(product_name), wholesale_item:wholesale_order_items(offer_name)',
+      )
       .order('created_at', { ascending: false });
     if (filter.status) query = query.eq('status', filter.status);
     if (filter.from) query = query.gte('created_at', filter.from);
@@ -45,7 +47,9 @@ export class CommissionService {
 
     const { data, error } = await query;
     if (error) throw error;
-    return ((data ?? []) as CommissionJoinRow[]).map(mapCommissionEntry);
+    return ((data ?? []) as CommissionJoinRow[])
+      .map(mapCommissionEntry)
+      .filter((entry) => !isCommissionExcluded(entry));
   }
 
   /** Marca las comisiones dadas como cobradas (settled_at = now). */

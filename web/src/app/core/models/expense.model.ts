@@ -2,6 +2,7 @@
  * Modelo de gasto del negocio y mapeo puro snake_case (Postgres) ↔ camelCase.
  * Soft delete vía `deleted_at` (ver expense.service.ts).
  */
+import type { Currency } from '../money';
 
 export interface Expense {
   id: string;
@@ -10,6 +11,8 @@ export interface Expense {
   description?: string;
   /** Fecha del gasto en formato 'YYYY-MM-DD' (columna `date`). */
   expenseDate: string;
+  /** Moneda del gasto; nunca se convierte. Gastos legados = USD. */
+  currency: Currency;
   createdAt: string;
   updatedAt: string;
 }
@@ -21,6 +24,7 @@ export interface ExpenseInput {
   description?: string;
   /** 'YYYY-MM-DD' */
   expenseDate: string;
+  currency: Currency;
 }
 
 /** Fila cruda de la tabla `expenses` (snake_case, nullables de Postgres). */
@@ -30,6 +34,8 @@ export interface ExpenseRow {
   amount: number | string;
   description: string | null;
   expense_date: string;
+  /** Columna añadida en `0004_wholesale.sql`; ausente hasta aplicar la migración. */
+  currency?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -60,6 +66,7 @@ export function mapExpense(row: ExpenseRow): Expense {
     amount: Number(row.amount),
     description: EMPTY_TO_UNDEFINED(row.description),
     expenseDate: row.expense_date,
+    currency: row.currency === 'CUP' ? 'CUP' : 'USD',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -72,6 +79,7 @@ export function toExpenseRow(input: ExpenseInput): ExpenseWriteRow {
     amount: input.amount,
     description: input.description?.trim() || null,
     expense_date: input.expenseDate,
+    currency: input.currency,
   };
 }
 

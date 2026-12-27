@@ -1,0 +1,168 @@
+<div class="page-header">
+  <h1>
+    <a
+      class="back-link"
+      routerLink="/wholesale"
+      title="Volver a mayoristas"
+      aria-label="Volver a mayoristas"
+    >
+      <svg data-p-icon="arrow-left" aria-hidden="true"></svg>
+    </a>
+    Venta mayorista #{{ order()?.id?.slice(0, 8) ?? '' }}
+  </h1>
+  @if (order(); as o) {
+    <span class="chip" [ngClass]="'order-status-' + o.status">{{ statusLabels[o.status] }}</span>
+  }
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+  <a class="btn btn-text" routerLink="/wholesale">Volver a mayoristas</a>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else if (order(); as o) {
+  <!-- Flujo de estados -->
+  <div class="flow" aria-label="Flujo de la venta mayorista">
+    @for (step of flow; track step; let i = $index) {
+      <div
+        class="flow-step"
+        [class.done]="currentFlowIndex() > i"
+        [class.current]="currentFlowIndex() === i"
+      >
+        <span class="flow-dot"></span>
+        <span class="flow-label">{{ statusLabels[step] }}</span>
+      </div>
+      @if (i < flow.length - 1) {
+        <div class="flow-line" [class.done]="currentFlowIndex() > i"></div>
+      }
+    }
+    @if (o.status === 'cancelled' || o.status === 'returned') {
+      <div class="flow-terminal">
+        <span class="chip" [ngClass]="'order-status-' + o.status">{{ statusLabels[o.status] }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Acciones de transición -->
+  @if (availableTransitions().length > 0) {
+    <div class="actions">
+      @for (t of availableTransitions(); track t) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          [class.btn-danger]="t === 'cancelled'"
+          [disabled]="transitioning()"
+          (click)="transition(t)"
+        >
+          {{ statusLabels[t] }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="detail-grid">
+    <section class="card">
+      <h2>Datos de la venta</h2>
+      <dl>
+        <div>
+          <dt>Cliente</dt>
+          <dd>{{ o.customerName }}</dd>
+        </div>
+        @if (o.customerPhone) {
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{{ o.customerPhone }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Canal</dt>
+          <dd>{{ channel() ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Moneda</dt>
+          <dd>{{ o.currency }}</dd>
+        </div>
+        <div>
+          <dt>Creado</dt>
+          <dd>{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Actualizado</dt>
+          <dd>{{ o.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        @if (o.notes) {
+          <div class="notes">
+            <dt>Notas</dt>
+            <dd>{{ o.notes }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="card totals-card">
+      <h2>Totales</h2>
+      <dl>
+        <div>
+          <dt>Subtotal</dt>
+          <dd>{{ money(o.subtotal, o.currency) }}</dd>
+        </div>
+        <div class="grand">
+          <dt>Total</dt>
+          <dd>{{ money(o.total, o.currency) }}</dd>
+        </div>
+        @for (c of commissionTotals(); track c.currency) {
+          <div>
+            <dt>Comisión ({{ c.currency }})</dt>
+            <dd>{{ money(c.amount, c.currency) }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="hint">
+        El total es lo que paga el cliente en su moneda; las comisiones pueden estar en otra
+        moneda y nunca se convierten.
+      </p>
+    </section>
+  </div>
+
+  <section class="card items-card">
+    <h2>Ítems ({{ o.items.length }})</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Ítems de la venta mayorista">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Oferta</th>
+            <th>Proveedor</th>
+            <th>Empaque</th>
+            <th class="num-col">Empaques</th>
+            <th class="num-col">Unidades totales</th>
+            <th class="num-col">Precio unit. base</th>
+            <th class="num-col">Subtotal</th>
+            <th class="num-col">Comisión</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of o.items; track item.id) {
+            <tr>
+              <td>{{ item.offerName }}</td>
+              <td>{{ item.supplierName ?? '—' }}</td>
+              <td>{{ item.packageUnit }}</td>
+              <td class="num-col">{{ item.quantityPackages }}</td>
+              <td class="num-col">{{ unitsTotal(item) }}</td>
+              <td class="num-col">{{ money(item.unitBasePrice, o.currency) }}</td>
+              <td class="num-col">{{ money(item.subtotal, o.currency) }}</td>
+              <td class="num-col">{{ money(item.commissionAmount, item.commissionCurrency) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="table-empty" [attr.colspan]="itemColumns.length">Sin ítems.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

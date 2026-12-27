@@ -39,6 +39,12 @@
           @case ('wallet') {
             <svg data-p-icon="wallet" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
           }
+          @case ('warehouse') {
+            <svg data-p-icon="warehouse" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('shield') {
+            <svg data-p-icon="shield" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
         }
         <span>{{ item.label }}</span>
       </a>

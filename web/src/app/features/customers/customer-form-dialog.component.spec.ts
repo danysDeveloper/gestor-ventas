@@ -31,7 +31,16 @@ describe('CustomerFormDialogComponent', () => {
 
   it('inicializa el formulario vacío e inválido (nombre requerido)', async () => {
     const c = await create();
-    expect(c.form.value).toEqual({ name: '', phone: '', email: '', address: '', notes: '' });
+    expect(c.form.value).toEqual({
+      name: '',
+      phone: '',
+      email: '',
+      address: '',
+      notes: '',
+      isMipyme: false,
+      hasImportPermit: false,
+      importPermitNumber: '',
+    });
     expect(c.form.invalid).toBe(true);
     expect(c.form.controls['name'].hasError('required')).toBe(true);
   });
@@ -60,7 +69,42 @@ describe('CustomerFormDialogComponent', () => {
       email: 'ana@mail.com',
       address: undefined,
       notes: 'nota',
+      isMipyme: false,
+      hasImportPermit: false,
+      importPermitNumber: undefined,
     });
+  });
+
+  it('cliente nuevo con checkboxes marcados y nº de permiso devuelve el input completo', async () => {
+    const c = await create();
+    c.form.patchValue({
+      name: 'Ana',
+      isMipyme: true,
+      hasImportPermit: true,
+      importPermitNumber: ' P-123 ',
+    });
+    c.submit();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    const input = closeSpy.mock.calls[0][0] as CustomerInput;
+    expect(input.isMipyme).toBe(true);
+    expect(input.hasImportPermit).toBe(true);
+    expect(input.importPermitNumber).toBe('P-123');
+  });
+
+  it('cliente sin permiso no envía nº', async () => {
+    const c = await create();
+    c.form.patchValue({
+      name: 'Ana',
+      isMipyme: true,
+      hasImportPermit: false,
+      importPermitNumber: 'X',
+    });
+    c.submit();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+    const input = closeSpy.mock.calls[0][0] as CustomerInput;
+    expect(input.isMipyme).toBe(true);
+    expect(input.hasImportPermit).toBe(false);
+    expect(input.importPermitNumber).toBeUndefined();
   });
 
   it('rechaza email inválido', async () => {
@@ -79,6 +123,9 @@ describe('CustomerFormDialogComponent', () => {
       email: 'm@x.com',
       address: 'Calle 1',
       notes: 'nota',
+      isMipyme: true,
+      hasImportPermit: true,
+      importPermitNumber: 'P-1',
       createdAt: 't',
       updatedAt: 't',
     };
@@ -86,6 +133,9 @@ describe('CustomerFormDialogComponent', () => {
     expect(c.form.value.name).toBe('María López');
     expect(c.form.value.phone).toBe('555');
     expect(c.form.value.address).toBe('Calle 1');
+    expect(c.form.value.isMipyme).toBe(true);
+    expect(c.form.value.hasImportPermit).toBe(true);
+    expect(c.form.value.importPermitNumber).toBe('P-1');
     expect(c.form.valid).toBe(true);
   });
 });

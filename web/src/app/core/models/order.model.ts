@@ -1,4 +1,5 @@
 import type { CommissionType } from './product.model';
+import type { Currency } from '../money';
 import { roundMoney } from '../commission';
 
 /**
@@ -16,11 +17,16 @@ export type OrderStatus =
 
 export type CommissionStatus = 'pending' | 'settled';
 
+/** Origen de una fila de `commissions` (pedido, venta mayorista, importación). */
+export type CommissionSource = 'order' | 'wholesale' | 'import';
+
 export interface Order {
   id: string;
   customerId?: string;
   /** Snapshot del nombre del cliente: sobrevive a su borrado. */
   customerName: string;
+  /** Teléfono opcional del cliente de nombre libre (comprobación de estafadores). */
+  customerPhone?: string;
   channelId?: string;
   status: OrderStatus;
   notes?: string;
@@ -66,6 +72,7 @@ export interface OrderItemInput {
 export interface OrderInput {
   customerId?: string;
   customerName: string;
+  customerPhone?: string;
   channelId?: string;
   notes?: string;
   items: OrderItemInput[];
@@ -76,6 +83,8 @@ export interface OrderRow {
   id: string;
   customer_id: string | null;
   customer_name: string;
+  /** Columna añadida en `0005_scammers.sql`; ausente hasta aplicar la migración. */
+  customer_phone?: string | null;
   channel_id: string | null;
   status: OrderStatus;
   notes: string | null;
@@ -99,18 +108,31 @@ export interface OrderItemRow {
 
 export interface CommissionRow {
   id: string;
-  order_id: string;
+  /** Nullable desde `0004_wholesale.sql` (comisiones multi-origen). */
+  order_id: string | null;
   order_item_id: string | null;
   amount: number | string;
   status: CommissionStatus;
   settled_at: string | null;
   created_at: string;
+  wholesale_order_id?: string | null;
+  wholesale_order_item_id?: string | null;
+  import_reservation_id?: string | null;
+  source?: CommissionSource | string | null;
+  currency?: string | null;
 }
 
 export interface Commission {
   id: string;
-  orderId: string;
+  /** Referencia según `source`: pedido, venta mayorista o reserva de importación. */
+  orderId?: string;
   orderItemId?: string;
+  wholesaleOrderId?: string;
+  wholesaleOrderItemId?: string;
+  importReservationId?: string;
+  source: CommissionSource;
+  /** Moneda de la comisión; nunca se convierte. */
+  currency: Currency;
   amount: number;
   status: CommissionStatus;
   settledAt?: string;
@@ -138,6 +160,7 @@ export function mapOrder(row: OrderRow): Order {
     id: row.id,
     customerId: EMPTY_TO_UNDEFINED(row.customer_id),
     customerName: row.customer_name,
+    customerPhone: EMPTY_TO_UNDEFINED(row.customer_phone ?? null),
     channelId: EMPTY_TO_UNDEFINED(row.channel_id),
     status: row.status,
     notes: EMPTY_TO_UNDEFINED(row.notes),
@@ -163,10 +186,16 @@ export function mapOrderItem(row: OrderItemRow): OrderItem {
 }
 
 export function mapCommission(row: CommissionRow): Commission {
+  const source = row.source === 'wholesale' || row.source === 'import' ? row.source : 'order';
   return {
     id: row.id,
-    orderId: row.order_id,
+    orderId: EMPTY_TO_UNDEFINED(row.order_id),
     orderItemId: EMPTY_TO_UNDEFINED(row.order_item_id),
+    wholesaleOrderId: EMPTY_TO_UNDEFINED(row.wholesale_order_id ?? null),
+    wholesaleOrderItemId: EMPTY_TO_UNDEFINED(row.wholesale_order_item_id ?? null),
+    importReservationId: EMPTY_TO_UNDEFINED(row.import_reservation_id ?? null),
+    source,
+    currency: row.currency === 'CUP' ? 'CUP' : 'USD',
     amount: Number(row.amount),
     status: row.status,
     settledAt: EMPTY_TO_UNDEFINED(row.settled_at),

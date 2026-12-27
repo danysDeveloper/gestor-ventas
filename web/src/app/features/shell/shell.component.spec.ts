@@ -34,4 +34,38 @@ describe('ShellComponent', () => {
     const pedidos = links.find((link) => link.textContent?.includes('Pedidos'));
     expect(pedidos?.querySelector('svg[data-p-icon="receipt"]')?.children.length).toBeGreaterThan(0);
   });
+
+  it('incluye Mayoristas (/wholesale) con icono warehouse', () => {
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+
+    const nav = fixture.componentInstance.navItems.find((n) => n.path === '/wholesale');
+    expect(nav?.label).toBe('Mayoristas');
+    expect(nav?.icon).toBe('warehouse');
+
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.shell-sidenav nav.shell-nav a'));
+    const link = links.find((l) => l.textContent?.trim() === 'Mayoristas');
+    expect(link, 'falta el enlace Mayoristas en el sidebar').toBeTruthy();
+    expect(link!.querySelector('svg[data-p-icon="warehouse"]')?.children.length).toBeGreaterThan(0);
+  });
+
+  it('incluye Estafadores (/scammers) después de Mayoristas con icono shield', () => {
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+
+    const items = fixture.componentInstance.navItems;
+    const nav = items.find((n) => n.path === '/scammers');
+    expect(nav?.label).toBe('Estafadores');
+    expect(nav?.icon).toBe('shield');
+    expect(items.findIndex((n) => n.path === '/scammers')).toBe(
+      items.findIndex((n) => n.path === '/wholesale') + 1,
+    );
+
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.shell-sidenav nav.shell-nav a'));
+    const link = links.find((l) => l.textContent?.trim() === 'Estafadores');
+    expect(link, 'falta el enlace Estafadores en el sidebar').toBeTruthy();
+    expect(link!.querySelector('svg[data-p-icon="shield"]')?.children.length).toBeGreaterThan(0);
+  });
 });

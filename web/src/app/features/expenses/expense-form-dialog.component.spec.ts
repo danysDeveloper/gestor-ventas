@@ -29,10 +29,11 @@ describe('ExpenseFormDialogComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('inicializa con monto vacío, fecha de hoy, categoría Otro e inválido', async () => {
+  it('inicializa con monto vacío, fecha de hoy, categoría Otro, moneda USD e inválido', async () => {
     const c = await create();
     expect(c.form.controls['amount'].value).toBeNull();
     expect(c.form.controls['category'].value).toBe('Otro');
+    expect(c.form.controls['currency'].value).toBe('USD');
     expect(c.form.controls['expenseDate'].value).toBeInstanceOf(Date);
     expect(c.form.invalid).toBe(true);
     expect(c.form.controls['amount'].hasError('required')).toBe(true);
@@ -74,6 +75,7 @@ describe('ExpenseFormDialogComponent', () => {
       category: '  Envío  ',
       description: '  Paquete DHL ',
       expenseDate: new Date(2025, 2, 15),
+      currency: 'CUP',
     });
     c.submit();
     expect(closeSpy).toHaveBeenCalledTimes(1);
@@ -83,6 +85,7 @@ describe('ExpenseFormDialogComponent', () => {
       category: 'Envío',
       description: 'Paquete DHL',
       expenseDate: '2025-03-15',
+      currency: 'CUP',
     });
   });
 
@@ -107,6 +110,7 @@ describe('ExpenseFormDialogComponent', () => {
       amount: 120.5,
       description: 'Facebook Ads',
       expenseDate: '2025-04-10',
+      currency: 'CUP',
       createdAt: 't',
       updatedAt: 't',
     };
@@ -114,6 +118,7 @@ describe('ExpenseFormDialogComponent', () => {
     expect(c.form.controls['amount'].value).toBe(120.5);
     expect(c.form.controls['category'].value).toBe('Publicidad');
     expect(c.form.controls['description'].value).toBe('Facebook Ads');
+    expect(c.form.controls['currency'].value).toBe('CUP');
     expect(c.form.valid).toBe(true);
   });
 });

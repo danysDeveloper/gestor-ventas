@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeOrderTotals,
+  mapCommission,
   mapOrder,
   mapOrderItem,
+  type CommissionRow,
   type OrderItem,
   type OrderItemRow,
   type OrderRow,
@@ -12,6 +14,7 @@ const orderRow: OrderRow = {
   id: 'o1',
   customer_id: 'c1',
   customer_name: 'Ana',
+  customer_phone: null,
   channel_id: null,
   status: 'pending',
   notes: null,
@@ -34,6 +37,85 @@ describe('mapOrder', () => {
     expect(o.commissionTotal).toBe(15);
     expect(o.total).toBe(100);
     expect(o.status).toBe('pending');
+    expect(o.customerPhone).toBeUndefined();
+  });
+
+  it('mapea customer_phone a customerPhone y vacío/null a undefined', () => {
+    expect(mapOrder({ ...orderRow, customer_phone: '+53 5555-1234' }).customerPhone).toBe(
+      '+53 5555-1234',
+    );
+    expect(mapOrder({ ...orderRow, customer_phone: null }).customerPhone).toBeUndefined();
+    expect(mapOrder({ ...orderRow, customer_phone: '' }).customerPhone).toBeUndefined();
+    expect(mapOrder({ ...orderRow, customer_phone: undefined }).customerPhone).toBeUndefined();
+  });
+});
+
+describe('mapCommission (multi-origen y multimoneda)', () => {
+  const baseRow: CommissionRow = {
+    id: 'comm-1',
+    order_id: 'order-1',
+    order_item_id: 'item-1',
+    amount: '15.50',
+    status: 'pending',
+    settled_at: null,
+    created_at: '2025-01-01T00:00:00Z',
+  };
+
+  it('aplica defaults source=order y currency=USD para filas legadas', () => {
+    const c = mapCommission(baseRow);
+    expect(c).toEqual({
+      id: 'comm-1',
+      orderId: 'order-1',
+      orderItemId: 'item-1',
+      wholesaleOrderId: undefined,
+      wholesaleOrderItemId: undefined,
+      importReservationId: undefined,
+      source: 'order',
+      currency: 'USD',
+      amount: 15.5,
+      status: 'pending',
+      settledAt: undefined,
+      createdAt: '2025-01-01T00:00:00Z',
+    });
+  });
+
+  it('mapea comisión mayorista sin order_id y en CUP', () => {
+    const c = mapCommission({
+      ...baseRow,
+      order_id: null,
+      order_item_id: null,
+      wholesale_order_id: 'wo-1',
+      wholesale_order_item_id: 'woi-1',
+      source: 'wholesale',
+      currency: 'CUP',
+      amount: '12000.00',
+    });
+    expect(c).toMatchObject({
+      orderId: undefined,
+      wholesaleOrderId: 'wo-1',
+      wholesaleOrderItemId: 'woi-1',
+      importReservationId: undefined,
+      source: 'wholesale',
+      currency: 'CUP',
+      amount: 12000,
+    });
+  });
+
+  it('mapea comisión de importación y tolera source/currency desconocidos con defaults', () => {
+    const c = mapCommission({
+      ...baseRow,
+      order_id: null,
+      order_item_id: null,
+      import_reservation_id: 'res-1',
+      source: 'import',
+      currency: 'EUR',
+    });
+    expect(c.source).toBe('import');
+    expect(c.importReservationId).toBe('res-1');
+    expect(c.currency).toBe('USD');
+
+    const unknownSource = mapCommission({ ...baseRow, source: 'otro' });
+    expect(unknownSource.source).toBe('order');
   });
 });
 

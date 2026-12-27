@@ -1,13 +1,22 @@
 import { roundMoney } from './commission';
+import { CURRENCIES, type Currency } from './money';
 import type { Expense } from './models/expense.model';
 
 /**
  * Lógica pura del dashboard financiero: rangos de fecha inclusivos y
- * agregación de métricas. Separada de FinanceService para testear los
- * bordes del rango (Review Focus: gasto el primer/último día).
+ * agregación de métricas por moneda (USD/CUP, nunca mezcladas).
+ * Separada de FinanceService para testear los bordes del rango
+ * (Review Focus: gasto el primer/último día).
  */
 
-export interface FinanceSummary {
+/** Monto con su moneda; nunca se convierte. */
+export interface CurrencyAmount {
+  amount: number;
+  currency: Currency;
+}
+
+/** Métricas de una moneda: cobradas (settled), pendientes y gastos. */
+export interface CurrencyTotals {
   /** Comisiones cobradas (settled) con settled_at dentro del rango. */
   commissionsCollected: number;
   /**
@@ -19,6 +28,12 @@ export interface FinanceSummary {
   expenses: number;
   /** net = commissionsCollected − expenses (las pendientes no cuentan). */
   net: number;
+}
+
+/** Resumen por moneda. */
+export interface FinanceSummary {
+  USD: CurrencyTotals;
+  CUP: CurrencyTotals;
 }
 
 export type MovementKind =
@@ -36,6 +51,8 @@ export interface FinanceMovement {
   label: string;
   detail?: string;
   amount: number;
+  /** Moneda del movimiento (gastos y comisiones con moneda propia). */
+  currency: Currency;
 }
 
 export const MOVEMENT_KIND_LABELS: Record<MovementKind, string> = {
@@ -86,23 +103,52 @@ export function toExpenseDateRange(
   return { fromDate: fmt(from), toDate: fmt(to) };
 }
 
+/** Suma los montos por moneda. */
+function sumByCurrency(list: CurrencyAmount[]): Record<Currency, number> {
+  const totals: Record<Currency, number> = { USD: 0, CUP: 0 };
+  for (const item of list) {
+    if (item.currency === 'USD' || item.currency === 'CUP') {
+      totals[item.currency] += item.amount;
+    }
+  }
+  return totals;
+}
+
 /**
- * Suma montos y calcula el neto. Función pura: recibe los totales ya
- * filtrados por rango/exclusiones desde la capa de datos.
+ * Suma montos y calcula el neto por moneda. Función pura: recibe los totales
+ * ya filtrados por rango/exclusiones desde la capa de datos.
  */
 export function buildFinanceSummary(input: {
-  commissionsCollected: number;
-  commissionsPending: number;
-  expenses: number;
+  commissionsCollected: CurrencyAmount[];
+  commissionsPending: CurrencyAmount[];
+  expenses: CurrencyAmount[];
 }): FinanceSummary {
-  const commissionsCollected = roundMoney(input.commissionsCollected);
-  const commissionsPending = roundMoney(input.commissionsPending);
-  const expenses = roundMoney(input.expenses);
+  const summary: FinanceSummary = {
+    USD: emptyCurrencyTotals(),
+    CUP: emptyCurrencyTotals(),
+  };
+  for (const currency of CURRENCIES) {
+    const collected = sumByCurrency(input.commissionsCollected)[currency];
+    const pending = sumByCurrency(input.commissionsPending)[currency];
+    const expenses = sumByCurrency(input.expenses)[currency];
+    const collectedR = roundMoney(collected);
+    const expensesR = roundMoney(expenses);
+    summary[currency] = {
+      commissionsCollected: collectedR,
+      commissionsPending: roundMoney(pending),
+      expenses: expensesR,
+      net: roundMoney(collectedR - expensesR),
+    };
+  }
+  return summary;
+}
+
+function emptyCurrencyTotals(): CurrencyTotals {
   return {
-    commissionsCollected,
-    commissionsPending,
-    expenses,
-    net: roundMoney(commissionsCollected - expenses),
+    commissionsCollected: 0,
+    commissionsPending: 0,
+    expenses: 0,
+    net: 0,
   };
 }
 
@@ -118,6 +164,7 @@ export function expenseToMovement(e: Expense): FinanceMovement {
     label: e.description?.trim() || e.category,
     detail: e.description?.trim() ? e.category : undefined,
     amount: e.amount,
+    currency: e.currency,
   };
 }
 

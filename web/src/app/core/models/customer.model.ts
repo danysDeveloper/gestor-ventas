@@ -9,6 +9,12 @@ export interface Customer {
   email?: string;
   address?: string;
   notes?: string;
+  /** MIPYME: requisito para reservar importaciones. */
+  isMipyme: boolean;
+  /** Permiso de importación: junto con isMipyme habilita la reserva. */
+  hasImportPermit: boolean;
+  /** Nº del permiso de importación (opcional aunque el permiso esté marcado). */
+  importPermitNumber?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,6 +26,9 @@ export interface CustomerInput {
   email?: string;
   address?: string;
   notes?: string;
+  isMipyme?: boolean;
+  hasImportPermit?: boolean;
+  importPermitNumber?: string;
 }
 
 /** Fila cruda de la tabla `customers` (snake_case, nullables de Postgres). */
@@ -30,6 +39,10 @@ export interface CustomerRow {
   email: string | null;
   address: string | null;
   notes: string | null;
+  /** Columnas añadidas en `0004_wholesale.sql`; ausentes hasta aplicar la migración. */
+  is_mipyme?: boolean | null;
+  has_import_permit?: boolean | null;
+  import_permit_number?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -53,6 +66,9 @@ export function mapCustomer(row: CustomerRow): Customer {
     email: EMPTY_TO_UNDEFINED(row.email),
     address: EMPTY_TO_UNDEFINED(row.address),
     notes: EMPTY_TO_UNDEFINED(row.notes),
+    isMipyme: Boolean(row.is_mipyme),
+    hasImportPermit: Boolean(row.has_import_permit),
+    importPermitNumber: EMPTY_TO_UNDEFINED(row.import_permit_number ?? null),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -60,11 +76,16 @@ export function mapCustomer(row: CustomerRow): Customer {
 
 /** Convierte input de dominio al payload snake_case para insert/update. */
 export function toCustomerRow(input: CustomerInput): CustomerWriteRow {
+  const hasImportPermit = Boolean(input.hasImportPermit);
   return {
     name: input.name,
     phone: input.phone ?? null,
     email: input.email ?? null,
     address: input.address ?? null,
     notes: input.notes ?? null,
+    is_mipyme: Boolean(input.isMipyme),
+    has_import_permit: hasImportPermit,
+    // Sin permiso marcado el nº no se guarda.
+    import_permit_number: hasImportPermit ? input.importPermitNumber?.trim() || null : null,
   };
 }

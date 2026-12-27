@@ -81,6 +81,7 @@ export class OrderService {
     const orderPayload: OrderWriteRow = {
       customer_id: input.customerId ?? null,
       customer_name: input.customerName,
+      customer_phone: input.customerPhone?.trim() || null,
       channel_id: input.channelId ?? null,
       notes: input.notes ?? null,
       status: 'pending',

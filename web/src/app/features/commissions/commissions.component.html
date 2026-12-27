@@ -60,6 +60,27 @@
     <span class="spinner"></span>
   </div>
 } @else {
+  <div class="totals" role="group" aria-label="Totales por moneda">
+    @for (cur of currencies; track cur) {
+      <section class="total-card" [attr.aria-label]="'Totales en ' + cur">
+        <h3 class="total-currency">{{ cur }}</h3>
+
+        <div class="total-cell">
+          <span class="total-label">Pendiente</span>
+          <span class="total-value total-pending">
+            {{ money(pendingTotal(cur), cur) }}
+          </span>
+        </div>
+
+        <div class="total-cell">
+          <span class="total-label">Cobrada</span>
+          <span class="total-value total-settled">
+            {{ money(settledTotal(cur), cur) }}
+          </span>
+        </div>
+      </section>
+    }
+  </div>
   <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de comisiones">
     <table class="table">
       <thead>
@@ -73,8 +94,10 @@
               aria-label="Seleccionar todas"
             />
           </th>
-          <th>Pedido</th>
-          <th>Ítem / Producto</th>
+          <th>Origen</th>
+          <th>Referencia</th>
+          <th>Cliente</th>
+          <th>Ítem</th>
           <th class="num-col">Monto</th>
           <th>Estado</th>
           <th>Fecha</th>
@@ -92,23 +115,25 @@
                 [attr.aria-label]="'Seleccionar comisión ' + orderRef(c)"
               />
             </td>
+            <td>{{ originLabel(c) }}</td>
             <td>
               <a
                 class="order-link"
-                [routerLink]="['/orders', c.orderId]"
-                [title]="c.orderCustomerName ?? ''"
+                [routerLink]="referenceRoute(c)"
+                [title]="c.customerName ?? ''"
               >
                 {{ orderRef(c) }}
               </a>
               <span class="order-meta">
-                {{ orderStatusLabel(c) }}
-                @if (c.orderCreatedAt) {
-                  · {{ c.orderCreatedAt | date: 'dd/MM/yyyy' }}
+                {{ businessStatusLabel(c) }}
+                @if (c.businessCreatedAt) {
+                  · {{ c.businessCreatedAt | date: 'dd/MM/yyyy' }}
                 }
               </span>
             </td>
+            <td>{{ c.customerName ?? '—' }}</td>
             <td>{{ c.productName ?? '—' }}</td>
-            <td class="num-col">{{ money(c.amount) }}</td>
+            <td class="num-col">{{ money(c.amount, c.currency) }}</td>
             <td>
               <span
                 class="chip"

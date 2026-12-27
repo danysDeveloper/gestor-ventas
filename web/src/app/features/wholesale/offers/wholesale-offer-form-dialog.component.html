@@ -1,0 +1,297 @@
+<form [formGroup]="form" (submit)="submit()" class="offer-form">
+  <div class="field full-width">
+    <label class="field-label" for="offer-supplier">Proveedor</label>
+    <select class="input" id="offer-supplier" formControlName="supplierId">
+      @for (s of supplierOptions(); track s.id) {
+        <option [value]="s.id">{{ s.label }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="field full-width">
+    <label class="field-label" for="offer-name">Nombre</label>
+    <input class="input" id="offer-name" formControlName="name" autocomplete="off" />
+  </div>
+
+  <div class="field full-width">
+    <label class="field-label" for="offer-description">Descripción</label>
+    <textarea class="input" id="offer-description" formControlName="description" rows="2"></textarea>
+  </div>
+
+  <div class="row">
+    <div class="field half-width">
+      <label class="field-label" for="offer-kind">Tipo</label>
+      <select class="input" id="offer-kind" formControlName="kind">
+        <option value="normal">Normal</option>
+        <option value="import">Importación</option>
+      </select>
+    </div>
+    <div class="field half-width">
+      <label class="field-label" for="offer-status">Estado</label>
+      <select class="input" id="offer-status" formControlName="status">
+        <option value="active">Activa</option>
+        <option value="paused">Pausada</option>
+      </select>
+    </div>
+  </div>
+
+  @if (form.controls.kind.value === 'normal') {
+    <div class="row">
+      <div class="field half-width">
+        <label class="field-label" for="offer-packageUnit">Empaque</label>
+        <input class="input" id="offer-packageUnit" formControlName="packageUnit" />
+      </div>
+      <div class="field half-width">
+        <label class="field-label" for="offer-unitsPerPackage">Unidades por empaque</label>
+        <input class="input" id="offer-unitsPerPackage" formControlName="unitsPerPackage" type="number" min="1" step="1" />
+      </div>
+      <div class="field half-width">
+        <label class="field-label" for="offer-baseUnit">Unidad base</label>
+        <input class="input" id="offer-baseUnit" formControlName="baseUnit" />
+      </div>
+    </div>
+
+    <div class="field full-width price-tiers">
+      <span class="section-label">Escalones de precio</span>
+      <p class="tier-hint">
+        Las cantidades son en empaques. El primer escalón marca la compra mínima y cada precio es
+        por unidad base, no por empaque. Ej.: 50–100 cajas → 0.80 USD por unidad; 101 o más → 0.75
+        USD. El último escalón se deja sin máximo.
+      </p>
+      <p class="tier-hint">
+        Los rangos van uno tras otro: el «Desde» siguiente es el «Hasta» anterior más 1. Deja vacío el
+        «Hasta» del último escalón.
+      </p>
+      <div class="tier-header" aria-hidden="true">
+        <span>Desde (empaques)</span>
+        <span>Hasta (empaques)</span>
+        <span>Precio USD / unidad base</span>
+        <span>Precio CUP / unidad base</span>
+        <span></span>
+      </div>
+      @for (row of priceTiers.controls; track $index) {
+        <div class="tier-row">
+          <input
+            class="input"
+            type="number"
+            min="1"
+            step="1"
+            placeholder="Ej. 50"
+            [formControl]="tierControl(row, 'minQuantity')"
+            [attr.aria-label]="'Cantidad mínima en empaques del escalón ' + ($index + 1)"
+          />
+          <input
+            class="input"
+            type="number"
+            min="1"
+            step="1"
+            placeholder="Sin límite"
+            [formControl]="tierControl(row, 'maxQuantity')"
+            [attr.aria-label]="'Cantidad máxima en empaques del escalón ' + ($index + 1)"
+          />
+          <input
+            class="input"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.80"
+            [formControl]="tierControl(row, 'priceUsd')"
+            [attr.aria-label]="'Precio en USD por unidad base del escalón ' + ($index + 1)"
+          />
+          <input
+            class="input"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="200.00"
+            [formControl]="tierControl(row, 'priceCup')"
+            [attr.aria-label]="'Precio en CUP por unidad base del escalón ' + ($index + 1)"
+          />
+          <button type="button" class="btn btn-text btn-icon btn-sm" (click)="removePriceTier($index)" aria-label="Quitar escalón">×</button>
+        </div>
+      }
+      <button type="button" class="btn btn-outline btn-sm" (click)="addPriceTier()">Añadir escalón de precio</button>
+    </div>
+
+    <div class="row commission-row">
+      <div class="field half-width">
+        <label class="field-label" for="offer-commissionType">Comisión</label>
+        <select class="input" id="offer-commissionType" formControlName="commissionType">
+          <option value="percent">% del subtotal</option>
+          <option value="per_unit">Fija por unidad/empaque</option>
+          <option value="fixed_min_purchase">Fija por compra mínima (bloques)</option>
+        </select>
+      </div>
+      @if (form.controls.commissionType.value === 'percent') {
+        <div class="field half-width">
+          <label class="field-label" for="offer-commissionPercent">Porcentaje</label>
+          <input class="input" id="offer-commissionPercent" formControlName="commissionPercent" type="number" min="0" max="100" step="1" />
+        </div>
+      }
+      @if (form.controls.commissionType.value === 'per_unit') {
+        <div class="field half-width">
+          <label class="field-label" for="offer-commissionUnitBasis">Base</label>
+          <select class="input" id="offer-commissionUnitBasis" formControlName="commissionUnitBasis">
+            <option value="article">Por artículo (unidad base)</option>
+            <option value="package">Por empaque</option>
+          </select>
+        </div>
+        <div class="field half-width">
+          <label class="field-label" for="offer-commissionFixedAmount">Monto fijo</label>
+          <input class="input" id="offer-commissionFixedAmount" formControlName="commissionFixedAmount" type="number" min="0" step="0.01" />
+        </div>
+      }
+      @if (form.controls.commissionType.value === 'fixed_min_purchase') {
+        <div class="field half-width">
+          <label class="field-label" for="offer-commissionCurrency">Moneda</label>
+          <select class="input" id="offer-commissionCurrency" formControlName="commissionCurrency">
+            <option value="USD">USD</option>
+            <option value="CUP">CUP</option>
+          </select>
+        </div>
+      }
+    </div>
+
+    @if (form.controls.commissionType.value === 'fixed_min_purchase') {
+      <div class="field full-width commission-tiers">
+        <span class="section-label">Escalones de comisión</span>
+        <p class="tier-hint">
+          Cada rango paga un monto fijo por cada bloque completo de empaques. Ej.: 50–199 → 5,000 CUP
+          por bloque de 50; 200 o más → 20,000 CUP por bloque de 200.
+        </p>
+        <p class="tier-hint">
+          El «Desde» del primer escalón es la compra mínima de la oferta. Los rangos van uno tras
+          otro y el último se deja sin máximo: borra su «Hasta».
+        </p>
+        <div class="tier-header" aria-hidden="true">
+          <span>Desde (empaques)</span>
+          <span>Hasta (empaques)</span>
+          <span>Tamaño del bloque</span>
+          <span>Monto por bloque</span>
+          <span></span>
+        </div>
+        @for (row of commissionTiers.controls; track $index) {
+          <div class="tier-row">
+            <input
+              class="input"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Ej. 50"
+              [formControl]="tierControl(row, 'minQuantity')"
+              [attr.aria-label]="'Cantidad mínima en empaques del escalón de comisión ' + ($index + 1)"
+            />
+            <input
+              class="input"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Sin límite"
+              [formControl]="tierControl(row, 'maxQuantity')"
+              [attr.aria-label]="'Cantidad máxima en empaques del escalón de comisión ' + ($index + 1)"
+            />
+            <input
+              class="input"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="Ej. 50"
+              [formControl]="tierControl(row, 'blockSize')"
+              [attr.aria-label]="'Tamaño de bloque en empaques del escalón ' + ($index + 1)"
+            />
+            <input
+              class="input"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Ej. 5000"
+              [formControl]="tierControl(row, 'amount')"
+              [attr.aria-label]="'Monto por bloque del escalón ' + ($index + 1)"
+            />
+            <button type="button" class="btn btn-text btn-icon btn-sm" (click)="removeCommissionTier($index)" aria-label="Quitar escalón de comisión">×</button>
+          </div>
+        }
+        <button type="button" class="btn btn-outline btn-sm" (click)="addCommissionTier()">Añadir escalón de comisión</button>
+      </div>
+    }
+  } @else {
+    <div class="row">
+      <div class="field half-width">
+        <label class="field-label" for="offer-containerPriceUsd">Precio contenedor USD</label>
+        <input class="input" id="offer-containerPriceUsd" formControlName="containerPriceUsd" type="number" min="0" step="0.01" />
+      </div>
+      <div class="field half-width">
+        <label class="field-label" for="offer-containerPriceCup">Precio contenedor CUP</label>
+        <input class="input" id="offer-containerPriceCup" formControlName="containerPriceCup" type="number" min="0" step="0.01" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field half-width">
+        <label class="field-label" for="offer-commissionFixedAmount">Monto de la comisión</label>
+        <input class="input" id="offer-commissionFixedAmount" formControlName="commissionFixedAmount" type="number" min="0" step="0.01" />
+      </div>
+      <div class="field half-width">
+        <label class="field-label" for="offer-commissionCurrency">Moneda de la comisión</label>
+        <select class="input" id="offer-commissionCurrency" formControlName="commissionCurrency">
+          <option value="USD">USD</option>
+          <option value="CUP">CUP</option>
+        </select>
+      </div>
+    </div>
+  }
+
+  <div class="images-section">
+    <span class="section-label">Imágenes (máx. {{ maxImages }})</span>
+    <div class="thumb-row">
+      @for (img of existingImages(); track img.path) {
+        <div class="thumb-box">
+          @if (img.url) {
+            <img [src]="img.url" alt="Imagen de la oferta" />
+          } @else {
+            <svg data-p-icon="image" class="thumb-placeholder" aria-hidden="true"></svg>
+          }
+          <button
+            type="button"
+            class="btn btn-icon btn-sm thumb-remove"
+            (click)="removeExisting(img.path)"
+            aria-label="Quitar imagen"
+            title="Quitar imagen"
+          >
+            <svg data-p-icon="times" aria-hidden="true"></svg>
+          </button>
+        </div>
+      }
+      @for (sel of selectedFiles(); track sel.url) {
+        <div class="thumb-box">
+          <img [src]="sel.url" alt="Nueva imagen" />
+          <button
+            type="button"
+            class="btn btn-icon btn-sm thumb-remove"
+            (click)="removeSelected(sel.url)"
+            aria-label="Quitar imagen nueva"
+            title="Quitar imagen nueva"
+          >
+            <svg data-p-icon="times" aria-hidden="true"></svg>
+          </button>
+        </div>
+      }
+    </div>
+    @if (imageError(); as err) {
+      <p class="image-error" role="alert">{{ err }}</p>
+    }
+    <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesSelected($event)" />
+    <button type="button" class="btn btn-outline btn-sm" (click)="fileInput.click()">
+      <svg data-p-icon="plus" aria-hidden="true"></svg>
+      <span>Agregar imágenes</span>
+    </button>
+  </div>
+
+  @if (formError(); as err) {
+    <p class="form-error" role="alert">{{ err }}</p>
+  }
+</form>
+
+<div class="dialog-actions">
+  <button type="button" class="btn btn-text" (click)="dialogRef.close()">Cancelar</button>
+  <button type="button" class="btn btn-primary" (click)="submit()">{{ isEdit ? 'Guardar' : 'Crear' }}</button>
+</div>

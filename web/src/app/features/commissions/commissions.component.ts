@@ -5,11 +5,19 @@ import { RouterLink } from '@angular/router';
 import { CheckCircle } from '@primeicons/angular/check-circle';
 import { Undo } from '@primeicons/angular/undo';
 import {
+  COMMISSION_SOURCE_LABELS,
   COMMISSION_STATUS_LABELS,
+  commissionRoute,
+  summarizeCommissions,
   type CommissionEntry,
   type CommissionStatus,
 } from '../../core/models/commission.model';
 import { ORDER_STATUS_LABELS } from '../../core/order-state';
+import { IMPORT_RESERVATION_STATUS_LABELS } from '../../core/models/wholesale.model';
+import { CURRENCIES, formatMoney } from '../../core/money';
+import type { Currency } from '../../core/money';
+import type { OrderStatus } from '../../core/models/order.model';
+import type { ImportReservationStatus } from '../../core/models/wholesale.model';
 import { DateValueAccessorDirective } from '../../shared/ui/date-value-accessor.directive';
 import { showToast } from '../../shared/ui/swal';
 import { CommissionService } from './commission.service';
@@ -55,13 +63,21 @@ export class CommissionsComponent implements OnInit {
 
   readonly displayedColumns = [
     'select',
-    'order',
+    'origin',
+    'reference',
+    'customer',
     'item',
     'amount',
     'status',
     'date',
     'actions',
   ];
+
+  /** Totales por moneda (Pendientes/Cobradas) de las comisiones visibles. */
+  readonly totals = computed(() => summarizeCommissions(this.entries()));
+
+  /** Monedas soportadas (USD/CUP) para los bloques de total. */
+  readonly currencies: Currency[] = [...CURRENCIES];
 
   readonly allSelected = computed(() => {
     const rows = this.entries();
@@ -123,19 +139,42 @@ export class CommissionsComponent implements OnInit {
   }
 
   orderRef(c: CommissionEntry): string {
-    return `#${c.orderId.slice(0, 8)}`;
+    return `#${c.referenceId.slice(0, 8)}`;
+  }
+
+  /** Ruta del detalle del negocio de origen (RouterLink). */
+  referenceRoute(c: CommissionEntry): string {
+    return commissionRoute(c);
+  }
+
+  originLabel(c: CommissionEntry): string {
+    return COMMISSION_SOURCE_LABELS[c.source] ?? c.source;
+  }
+
+  /** Etiqueta del estado del negocio según su origen. */
+  businessStatusLabel(c: CommissionEntry): string {
+    const status = c.businessStatus;
+    if (!status) return '—';
+    if (c.source === 'import') {
+      return IMPORT_RESERVATION_STATUS_LABELS[status as ImportReservationStatus];
+    }
+    return ORDER_STATUS_LABELS[status as OrderStatus];
   }
 
   statusLabel(status: CommissionStatus): string {
     return COMMISSION_STATUS_LABELS[status];
   }
 
-  orderStatusLabel(c: CommissionEntry): string {
-    return c.orderStatus ? ORDER_STATUS_LABELS[c.orderStatus] : '—';
+  money(value: number, currency: Currency): string {
+    return formatMoney(value, currency);
   }
 
-  money(value: number): string {
-    return `$${value.toFixed(2)}`;
+  pendingTotal(currency: Currency): number {
+    return this.totals()[currency].pending;
+  }
+
+  settledTotal(currency: Currency): number {
+    return this.totals()[currency].settled;
   }
 
   async settle(ids: string[]): Promise<void> {

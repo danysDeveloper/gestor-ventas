@@ -1,0 +1,8 @@
+/* Estilos del listado de ventas mayoristas (la tabla usa clases globales). */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}

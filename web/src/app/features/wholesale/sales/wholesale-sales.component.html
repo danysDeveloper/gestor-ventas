@@ -1,0 +1,90 @@
+<div class="page-header">
+  <h1>Ventas mayoristas</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nueva venta</span>
+  </button>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="wholesale-sales-status">Estado</label>
+    <select
+      class="input"
+      id="wholesale-sales-status"
+      [value]="statusFilter()"
+      (change)="statusFilter.set($any($event.target).value)"
+    >
+      @for (opt of statusOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === statusFilter()">
+          {{ opt.label }}
+        </option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div
+    class="table-scroll card"
+    tabindex="0"
+    role="region"
+    aria-label="Tabla de ventas mayoristas"
+  >
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Cliente</th>
+          <th>Canal</th>
+          <th>Estado</th>
+          <th class="num-col">Total</th>
+          <th>Fecha</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of filtered(); track o.id) {
+          <tr>
+            <td class="num-col">{{ o.id.slice(0, 8) }}</td>
+            <td>
+              <a class="order-link" [routerLink]="['/wholesale/sales', o.id]">{{ o.customerName }}</a>
+            </td>
+            <td>{{ channelName(o) }}</td>
+            <td>
+              <span class="chip" [ngClass]="'order-status-' + o.status">
+                {{ statusLabel(o.status) }}
+              </span>
+            </td>
+            <td class="num-col">{{ money(o.total, o.currency) }}</td>
+            <td>{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="actions-col">
+              <a
+                class="btn btn-text btn-icon btn-sm"
+                [routerLink]="['/wholesale/sales', o.id]"
+                title="Ver detalle"
+                aria-label="Ver detalle de la venta mayorista"
+              >
+                <svg data-p-icon="eye" aria-hidden="true"></svg>
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay ventas mayoristas{{ statusFilter() !== 'all' ? ' con este estado' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

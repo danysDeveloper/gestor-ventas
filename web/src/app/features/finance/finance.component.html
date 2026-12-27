@@ -1,10 +1,5 @@
 <div class="page-header">
   <h1>Finanzas</h1>
-  <!-- Enlace «Gestionar gastos» deshabilitado: la sección de Gastos no se usará por ahora. -->
-  <!-- <a class="btn btn-outline" routerLink="/expenses">
-    <svg data-p-icon="receipt" aria-hidden="true"></svg>
-    <span>Gestionar gastos</span>
-  </a> -->
 </div>
 
 <div class="filters">
@@ -42,38 +37,44 @@
     <span class="spinner"></span>
   </div>
 } @else {
-  <div class="ledger" role="group" aria-label="Resumen financiero del rango">
-    <div class="ledger-cell">
-      <span class="ledger-label">Comisiones cobradas</span>
-      <span class="ledger-value amount-positive">
-        {{ money(summary().commissionsCollected) }}
-      </span>
-    </div>
+  <div class="ledger-stack" role="group" aria-label="Resumen financiero del rango">
+    @for (cur of currencies; track cur) {
+      <section class="ledger" [attr.aria-label]="'Resumen financiero en ' + cur">
+        <h3 class="ledger-currency">{{ cur }}</h3>
 
-    <div class="ledger-cell">
-      <span class="ledger-label">Comisiones pendientes</span>
-      <span class="ledger-value amount-neutral">
-        {{ money(summary().commissionsPending) }}
-      </span>
-    </div>
+        <div class="ledger-cell">
+          <span class="ledger-label">Cobradas</span>
+          <span class="ledger-value amount-positive">
+            {{ money(summary()[cur].commissionsCollected, cur) }}
+          </span>
+        </div>
 
-    <div class="ledger-cell">
-      <span class="ledger-label">Gastos</span>
-      <span class="ledger-value amount-negative">
-        {{ money(summary().expenses) }}
-      </span>
-    </div>
+        <div class="ledger-cell">
+          <span class="ledger-label">Pendientes</span>
+          <span class="ledger-value amount-neutral">
+            {{ money(summary()[cur].commissionsPending, cur) }}
+          </span>
+        </div>
 
-    <div class="ledger-cell ledger-net">
-      <span class="ledger-label">Neto</span>
-      <span
-        class="ledger-value"
-        [class.net-positive]="summary().net >= 0"
-        [class.net-negative]="summary().net < 0"
-      >
-        {{ money(summary().net) }}
-      </span>
-    </div>
+        <div class="ledger-cell">
+          <span class="ledger-label">Gastos</span>
+          <span class="ledger-value amount-negative">
+            {{ money(summary()[cur].expenses, cur) }}
+          </span>
+        </div>
+
+        <div class="ledger-cell ledger-net">
+          <span class="ledger-label">Neto</span>
+          <span
+            class="ledger-value"
+            [class.net-positive]="summary()[cur].net >= 0"
+            [class.net-negative]="summary()[cur].net < 0"
+          >
+            {{ money(summary()[cur].net, cur) }}
+          </span>
+        </div>
+      </section>
+    }
   </div>
 
   <h2 class="section-title">Movimientos</h2>
@@ -89,6 +90,7 @@
           <th>Fecha</th>
           <th>Descripción</th>
           <th>Tipo</th>
+          <th>Moneda</th>
           <th class="num-col">Monto</th>
         </tr>
       </thead>
@@ -105,6 +107,7 @@
             <td>
               <span class="kind-chip kind-{{ m.kind }}">{{ kindLabel(m.kind) }}</span>
             </td>
+            <td>{{ m.currency }}</td>
             <td [class]="'num-col ' + amountClass(m)">{{ signedAmount(m) }}</td>
           </tr>
         } @empty {

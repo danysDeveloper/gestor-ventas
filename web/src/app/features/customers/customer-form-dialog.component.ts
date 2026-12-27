@@ -48,6 +48,30 @@ import { MODAL_DATA, ModalRef } from '../../shared/ui/modal';
         </div>
       </div>
 
+      <div class="row">
+        <div class="field half-width">
+          <label class="field-label" for="customer-mipyme">MIPYME</label>
+          <input type="checkbox" id="customer-mipyme" formControlName="isMipyme" />
+        </div>
+
+        <div class="field half-width">
+          <label class="field-label" for="customer-has-import-permit">Tiene permiso de importación</label>
+          <input type="checkbox" id="customer-has-import-permit" formControlName="hasImportPermit" />
+        </div>
+      </div>
+
+      @if (form.controls.hasImportPermit.value) {
+        <div class="field full-width">
+          <label class="field-label" for="customer-import-permit">Nº de permiso</label>
+          <input
+            class="input"
+            id="customer-import-permit"
+            formControlName="importPermitNumber"
+            placeholder="Ej. P-123"
+          />
+        </div>
+      }
+
       <div class="field full-width">
         <label class="field-label" for="customer-address">Dirección</label>
         <input
@@ -100,6 +124,9 @@ export class CustomerFormDialogComponent {
     email: [this.data?.email ?? '', Validators.email],
     address: [this.data?.address ?? ''],
     notes: [this.data?.notes ?? ''],
+    isMipyme: [this.data?.isMipyme ?? false],
+    hasImportPermit: [this.data?.hasImportPermit ?? false],
+    importPermitNumber: [this.data?.importPermitNumber ?? ''],
   });
 
   protected submit(): void {
@@ -111,6 +138,11 @@ export class CustomerFormDialogComponent {
       email: value.email.trim() || undefined,
       address: value.address.trim() || undefined,
       notes: value.notes.trim() || undefined,
+      isMipyme: value.isMipyme,
+      hasImportPermit: value.hasImportPermit,
+      // Sin permiso marcado el nº no se guarda.
+      importPermitNumber:
+        value.hasImportPermit && value.importPermitNumber.trim() ? value.importPermitNumber.trim() : undefined,
     };
     this.dialogRef.close(input);
   }

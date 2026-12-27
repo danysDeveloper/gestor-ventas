@@ -1,0 +1,96 @@
+<div class="page-header">
+  <h1>Reservas de importación</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nueva reserva</span>
+  </button>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="import-reservations-status">Estado</label>
+    <select
+      class="input"
+      id="import-reservations-status"
+      [value]="statusFilter()"
+      (change)="statusFilter.set($any($event.target).value)"
+    >
+      @for (opt of statusOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === statusFilter()">
+          {{ opt.label }}
+        </option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div
+    class="table-scroll card"
+    tabindex="0"
+    role="region"
+    aria-label="Tabla de reservas de importación"
+  >
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Oferta</th>
+          <th class="num-col">Contenedores</th>
+          <th>Moneda</th>
+          <th class="num-col">Total</th>
+          <th>Estado</th>
+          <th>10%</th>
+          <th>90%</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of filtered(); track r.id) {
+          <tr>
+            <td>
+              <a class="order-link" [routerLink]="['/wholesale/imports', r.id]">
+                {{ r.customerName }}
+              </a>
+            </td>
+            <td>{{ r.offerName }}</td>
+            <td class="num-col">{{ r.containers }}</td>
+            <td>{{ r.currency }}</td>
+            <td class="num-col">{{ money(r.total, r.currency) }}</td>
+            <td>
+              <span class="chip" [ngClass]="statusChipClass(r.status)">
+                {{ statusLabel(r.status) }}
+              </span>
+            </td>
+            <td>{{ paymentLabel(r.reservePaidAt) }}</td>
+            <td>{{ paymentLabel(r.balancePaidAt) }}</td>
+            <td class="actions-col">
+              <a
+                class="btn btn-text btn-icon btn-sm"
+                [routerLink]="['/wholesale/imports', r.id]"
+                title="Ver detalle"
+                aria-label="Ver detalle de la reserva de importación"
+              >
+                <svg data-p-icon="eye" aria-hidden="true"></svg>
+              </a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay reservas de importación{{ statusFilter() !== 'all' ? ' con este estado' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

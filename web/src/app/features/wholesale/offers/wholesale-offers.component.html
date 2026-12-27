@@ -1,0 +1,124 @@
+<div class="page-header">
+  <h1>Ofertas mayoristas</h1>
+  <button type="button" class="btn btn-primary" (click)="openCreate()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nueva oferta</span>
+  </button>
+</div>
+
+<div class="filters">
+  <label class="visually-hidden" for="offers-kind">Filtrar por tipo</label>
+  <select
+    class="input"
+    id="offers-kind"
+    [value]="kindFilter()"
+    (change)="kindFilter.set($any($event.target).value)"
+  >
+    @for (o of kindOptions; track o.value) {
+      <option [value]="o.value">{{ o.label }}</option>
+    }
+  </select>
+
+  <label class="visually-hidden" for="offers-status">Filtrar por estado</label>
+  <select
+    class="input"
+    id="offers-status"
+    [value]="statusFilter()"
+    (change)="statusFilter.set($any($event.target).value)"
+  >
+    @for (o of statusOptions; track o.value) {
+      <option [value]="o.value">{{ o.label }}</option>
+    }
+  </select>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div
+    class="table-scroll card"
+    tabindex="0"
+    role="region"
+    aria-label="Tabla de ofertas mayoristas"
+  >
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Proveedor</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Precio / comisión</th>
+          <th>Estado</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of filtered(); track o.id) {
+          <tr>
+            <td>{{ supplierName(o) ?? '—' }}</td>
+            <td>{{ o.name }}</td>
+            <td>{{ kindLabel(o.kind) }}</td>
+            <td class="price-cell">
+              @for (line of priceLines(o); track line) {
+                <span class="price-line">{{ line }}</span>
+              }
+              @if (commissionText(o); as commission) {
+                <span class="price-line commission-line">{{ commission }}</span>
+              }
+            </td>
+            <td>
+              <span class="chip" [ngClass]="o.status === 'active' ? 'status-active' : 'status-paused'">
+                {{ statusLabel(o.status) }}
+              </span>
+            </td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="openEdit(o)"
+                title="Editar"
+                aria-label="Editar oferta"
+              >
+                <svg data-p-icon="pencil" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="toggleStatus(o)"
+                [title]="o.status === 'active' ? 'Pausar' : 'Activar'"
+                [attr.aria-label]="o.status === 'active' ? 'Pausar oferta' : 'Activar oferta'"
+              >
+                @if (o.status === 'active') {
+                  <svg data-p-icon="ban" aria-hidden="true"></svg>
+                } @else {
+                  <svg data-p-icon="check" aria-hidden="true"></svg>
+                }
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-text btn-icon btn-sm"
+                (click)="remove(o)"
+                title="Eliminar"
+                aria-label="Eliminar oferta"
+              >
+                <svg data-p-icon="trash" aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay ofertas para los filtros seleccionados.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

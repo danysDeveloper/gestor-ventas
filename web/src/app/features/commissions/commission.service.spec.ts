@@ -95,6 +95,40 @@ const joinRow = (over: Partial<CommissionJoinRow> = {}): CommissionJoinRow => ({
   ...over,
 });
 
+const wholesaleOrderFixture = {
+  id: 'wo-1',
+  customer_id: null,
+  customer_name: 'Carlos',
+  customer_phone: null,
+  channel_id: null,
+  currency: 'USD',
+  status: 'delivered',
+  notes: null,
+  subtotal: 1000,
+  total: 1000,
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+};
+
+const importReservationFixture = {
+  id: 'ir-1',
+  customer_id: 'c-1',
+  customer_name: 'Mipyme',
+  offer_id: 'off-1',
+  offer_name: 'Contenedores 20ft',
+  status: 'cancelled',
+  currency: 'USD',
+  containers: 2,
+  unit_price: 50000,
+  total: 100000,
+  reserve_amount: 10000,
+  balance_amount: 90000,
+  reserve_paid_at: null,
+  balance_paid_at: null,
+  created_at: '2024-01-01T00:00:00Z',
+  updated_at: '2024-01-01T00:00:00Z',
+};
+
 describe('CommissionService', () => {
   let service: CommissionService;
 
@@ -110,7 +144,7 @@ describe('CommissionService', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('list', () => {
-    it('excluye pedidos cancelled/returned con inner join + not.in y mapea embeds', async () => {
+    it('consulta los tres orígenes con LEFT JOIN y mapea embeds', async () => {
       enqueue('commissions', [joinRow()], null);
 
       const result = await service.list();
@@ -122,21 +156,84 @@ describe('CommissionService', () => {
         amount: 30,
         status: 'pending',
         productName: 'Widget',
-        orderCustomerName: 'Ana',
-        orderStatus: 'delivered',
+        customerName: 'Ana',
+        businessStatus: 'delivered',
+        referenceId: 'order-1',
       });
 
-      // Sin !inner el filtro del embed no excluye filas padre (LEFT JOIN).
+      // Sin !inner: las comisiones de ventas mayoristas y reservas tienen
+      // order_id NULL y un INNER JOIN las descartaría en PostgREST.
       const select = callsFor('commissions', 'select')[0].args[0];
       expect(select).toBe(
-        '*, order:orders!inner(*), item:order_items(product_name)',
+        '*, order:orders(*), wholesale_order:wholesale_orders(*), reservation:import_reservations(*), item:order_items(product_name), wholesale_item:wholesale_order_items(offer_name)',
       );
-      expect(callsFor('commissions', 'not')).toContainEqual({
-        table: 'commissions',
-        method: 'not',
-        args: ['order.status', 'in', '(cancelled,returned)'],
-      });
+      expect(callsFor('commissions', 'not')).toHaveLength(0);
       expect(callsFor('commissions', 'neq')).toHaveLength(0);
+    });
+
+    it('excluye en cliente pedidos y ventas cancelled/returned', async () => {
+      enqueue('commissions', [
+        joinRow({ id: 'comm-ok' }),
+        joinRow({
+          id: 'comm-cancelled',
+          order: { ...joinRow().order!, status: 'cancelled' },
+        }),
+        joinRow({
+          id: 'comm-returned',
+          order: { ...joinRow().order!, status: 'returned' },
+        }),
+        joinRow({
+          id: 'comm-wholesale-cancelled',
+          order_id: null,
+          order_item_id: null,
+          order: null,
+          item: null,
+          source: 'wholesale',
+          wholesale_order_id: 'wo-1',
+          wholesale_order: { ...wholesaleOrderFixture, status: 'cancelled' },
+        }),
+      ], null);
+
+      const result = await service.list();
+
+      expect(result.map((r) => r.id)).toEqual(['comm-ok']);
+    });
+
+    it('mapea orígenes mayorista e importación y excluye reservas canceladas', async () => {
+      enqueue('commissions', [
+        joinRow({
+          id: 'comm-2',
+          order_id: null,
+          order_item_id: null,
+          source: 'wholesale',
+          wholesale_order_id: 'wo-1',
+          order: null,
+          item: null,
+          wholesale_order: wholesaleOrderFixture,
+          wholesale_item: { offer_name: 'Oferta X' },
+        }),
+        joinRow({
+          id: 'comm-3',
+          order_id: null,
+          order_item_id: null,
+          source: 'import',
+          import_reservation_id: 'ir-1',
+          order: null,
+          item: null,
+          reservation: importReservationFixture,
+        }),
+      ], null);
+
+      const result = await service.list();
+
+      // La reserva cancelada se excluye; la del origen wholesale se mapea.
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('comm-2');
+      expect(result[0].source).toBe('wholesale');
+      expect(result[0].customerName).toBe('Carlos');
+      expect(result[0].businessStatus).toBe('delivered');
+      expect(result[0].productName).toBe('Oferta X');
+      expect(result[0].referenceId).toBe('wo-1');
     });
 
     it('aplica filtros de estado y rango de fechas cuando se indican', async () => {

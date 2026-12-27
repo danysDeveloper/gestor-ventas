@@ -13,9 +13,12 @@ const entry = (over: Partial<CommissionEntry> = {}): CommissionEntry => ({
   status: 'pending',
   createdAt: '2024-01-01T00:00:00Z',
   productName: 'Widget',
-  orderCustomerName: 'Ana',
-  orderStatus: 'delivered',
-  orderCreatedAt: '2024-01-01T00:00:00Z',
+  customerName: 'Ana',
+  businessStatus: 'delivered',
+  businessCreatedAt: '2024-01-01T00:00:00Z',
+  referenceId: 'order-12345678-aaaa',
+  source: 'order',
+  currency: 'USD',
   ...over,
 });
 
@@ -94,5 +97,43 @@ describe('CommissionsComponent', () => {
 
     await component.unsettle(['comm-1']);
     expect(service.unsettle).toHaveBeenCalledWith(['comm-1']);
+  });
+
+  it('muestra los totales separados por moneda con Pendiente y Cobrada', async () => {
+    service.list.mockResolvedValueOnce([
+      entry({ id: 'p-usd', status: 'pending', amount: 15.5, currency: 'USD' }),
+      entry({ id: 's-usd', status: 'settled', amount: 10, currency: 'USD' }),
+      entry({ id: 's-cup', status: 'settled', amount: 200, currency: 'CUP' }),
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const cards = Array.from(
+      fixture.nativeElement.querySelectorAll('.total-card') as NodeListOf<HTMLElement>,
+    );
+    expect(cards).toHaveLength(2);
+    const totals = fixture.nativeElement.querySelector('.totals') as HTMLElement;
+    expect(getComputedStyle(totals).display).toBe('grid');
+    expect(getComputedStyle(cards[0]).display).toBe('grid');
+
+    const expected = [
+      { currency: 'USD', values: ['USD 15.50', 'USD 10.00'] },
+      { currency: 'CUP', values: ['CUP 0.00', 'CUP 200.00'] },
+    ];
+
+    cards.forEach((card, index) => {
+      expect(card.querySelector('.total-currency')?.textContent?.trim()).toBe(
+        expected[index].currency,
+      );
+      const labels = Array.from(card.querySelectorAll('.total-label')).map((el) =>
+        el.textContent?.trim(),
+      );
+      expect(labels).toEqual(['Pendiente', 'Cobrada']);
+      const values = Array.from(card.querySelectorAll('.total-value')).map((el) =>
+        el.textContent?.trim(),
+      );
+      expect(values).toEqual(expected[index].values);
+    });
   });
 });

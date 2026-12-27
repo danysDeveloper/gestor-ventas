@@ -1,0 +1,24 @@
+<div class="page-header">
+  <h1>Productos mayoristas</h1>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Secciones de mayoristas">
+  @for (t of tabs; track t.id) {
+    <button
+      type="button"
+      class="btn"
+      [class.active]="tab() === t.id"
+      (click)="tab.set(t.id)"
+    >
+      {{ t.label }}
+    </button>
+  }
+</div>
+
+@if (tab() === 'catalog') {
+  <app-wholesale-offers />
+} @else if (tab() === 'sales') {
+  <app-wholesale-sales />
+} @else if (tab() === 'imports') {
+  <app-import-reservations />
+}

@@ -72,6 +72,12 @@
           <dt>Cliente</dt>
           <dd>{{ o.customerName }}</dd>
         </div>
+        @if (o.customerPhone) {
+          <div>
+            <dt>Teléfono</dt>
+            <dd>{{ o.customerPhone }}</dd>
+          </div>
+        }
         <div>
           <dt>Canal</dt>
           <dd>{{ channelName() ?? '—' }}</dd>

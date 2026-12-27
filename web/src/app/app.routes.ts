@@ -12,6 +12,10 @@ import { OrderDetailComponent } from './features/orders/order-detail.component';
 import { CommissionsComponent } from './features/commissions/commissions.component';
 // import { ExpensesComponent } from './features/expenses/expenses.component';
 import { FinanceComponent } from './features/finance/finance.component';
+import { WholesaleComponent } from './features/wholesale/wholesale.component';
+import { WholesaleOrderDetailComponent } from './features/wholesale/sales/wholesale-order-detail.component';
+import { ImportReservationDetailComponent } from './features/wholesale/imports/import-reservation-detail.component';
+import { ScammersComponent } from './features/scammers/scammers.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -55,6 +59,26 @@ export const routes: Routes = [
         path: 'orders/:id',
         component: OrderDetailComponent,
         title: 'Detalle de pedido — Gestor de Ventas',
+      },
+      {
+        path: 'wholesale',
+        component: WholesaleComponent,
+        title: 'Productos mayoristas — Gestor de Ventas',
+      },
+      {
+        path: 'wholesale/sales/:id',
+        component: WholesaleOrderDetailComponent,
+        title: 'Detalle de venta mayorista — Gestor de Ventas',
+      },
+      {
+        path: 'wholesale/imports/:id',
+        component: ImportReservationDetailComponent,
+        title: 'Detalle de reserva de importación — Gestor de Ventas',
+      },
+      {
+        path: 'scammers',
+        component: ScammersComponent,
+        title: 'Estafadores — Gestor de Ventas',
       },
       {
         path: 'commissions',

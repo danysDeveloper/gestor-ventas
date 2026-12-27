@@ -1,23 +1,29 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-// import { RouterLink } from '@angular/router';
-// import { Receipt } from '@primeicons/angular/receipt';
 import {
   MOVEMENT_KIND_LABELS,
   currentMonthRange,
+  type CurrencyTotals,
   type FinanceMovement,
   type FinanceSummary,
   type MovementKind,
 } from '../../core/finance';
+import { CURRENCIES, formatMoney } from '../../core/money';
+import type { Currency } from '../../core/money';
 import { DateValueAccessorDirective, toIsoDate } from '../../shared/ui/date-value-accessor.directive';
 import { FinanceService } from './finance.service';
 
-const EMPTY_SUMMARY: FinanceSummary = {
+const EMPTY_CURRENCY_TOTALS: CurrencyTotals = {
   commissionsCollected: 0,
   commissionsPending: 0,
   expenses: 0,
   net: 0,
+};
+
+const EMPTY_SUMMARY: FinanceSummary = {
+  USD: EMPTY_CURRENCY_TOTALS,
+  CUP: EMPTY_CURRENCY_TOTALS,
 };
 
 @Component({
@@ -42,7 +48,10 @@ export class FinanceComponent implements OnInit {
   protected readonly fromIso = computed(() => toIsoDate(this.fromDate()));
   protected readonly toIso = computed(() => toIsoDate(this.toDate()));
 
-  readonly displayedColumns = ['date', 'description', 'kind', 'amount'];
+  /** Monedas soportadas para los bloques de métricas. */
+  readonly currencies: Currency[] = [...CURRENCIES];
+
+  readonly displayedColumns = ['date', 'description', 'kind', 'currency', 'amount'];
 
   ngOnInit(): void {
     void this.load();
@@ -88,11 +97,22 @@ export class FinanceComponent implements OnInit {
     return MOVEMENT_KIND_LABELS[kind];
   }
 
+  /** Monto formateado con su moneda. */
+  money(value: number, currency: Currency): string {
+    return formatMoney(value, currency);
+  }
+
   /** Monto con signo: + cobradas, − gastos; pendientes sin signo (informativo). */
   signedAmount(m: FinanceMovement): string {
-    if (m.kind === 'expense') return `−$${m.amount.toFixed(2)}`;
-    if (m.kind === 'commission_collected') return `+$${m.amount.toFixed(2)}`;
-    return `$${m.amount.toFixed(2)}`;
+    const base = formatMoney(m.amount, m.currency);
+    switch (m.kind) {
+      case 'commission_collected':
+        return `+${base}`;
+      case 'expense':
+        return `-${base}`;
+      default:
+        return base;
+    }
   }
 
   amountClass(m: FinanceMovement): string {
@@ -104,9 +124,5 @@ export class FinanceComponent implements OnInit {
       default:
         return 'amount-neutral';
     }
-  }
-
-  money(value: number): string {
-    return `$${value.toFixed(2)}`;
   }
 }

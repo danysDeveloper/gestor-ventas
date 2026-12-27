@@ -19,6 +19,7 @@ import { ModalRef } from '../../shared/ui/modal';
 import { CustomerService } from '../customers/customer.service';
 import { ChannelsService } from '../catalog/channels.service';
 import { ProductService } from '../products/product.service';
+import { ScammerAlertService } from '../scammers/scammer-alert.service';
 
 /** Valor especial del select de cliente: nombre libre sin ficha. */
 const FREE_CUSTOMER = '__free__';
@@ -67,17 +68,30 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
       </div>
 
       @if (isFreeCustomer()) {
-        <div class="field full-width">
-          <label class="field-label" for="order-customer-name">Nombre del cliente</label>
-          <input
-            class="input"
-            id="order-customer-name"
-            formControlName="customerName"
-            autocomplete="off"
-          />
-          @if (form.controls.customerName.hasError('required')) {
-            <small class="field-error">El nombre es obligatorio</small>
-          }
+        <div class="row">
+          <div class="field half-width">
+            <label class="field-label" for="order-customer-name">Nombre del cliente</label>
+            <input
+              class="input"
+              id="order-customer-name"
+              formControlName="customerName"
+              autocomplete="off"
+            />
+            @if (form.controls.customerName.hasError('required')) {
+              <small class="field-error">El nombre es obligatorio</small>
+            }
+          </div>
+
+          <div class="field half-width">
+            <label class="field-label" for="order-customer-phone">Teléfono (opcional)</label>
+            <input
+              class="input"
+              id="order-customer-phone"
+              formControlName="customerPhone"
+              type="tel"
+              autocomplete="off"
+            />
+          </div>
         </div>
       }
 
@@ -183,7 +197,7 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
         type="submit"
         class="btn btn-primary"
         form="order-form"
-        [disabled]="form.invalid"
+        [disabled]="form.invalid || submitting()"
         (click)="submit()"
       >
         Crear pedido
@@ -281,12 +295,14 @@ export class OrderFormDialogComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly customerService = inject(CustomerService);
   private readonly channelsService = inject(ChannelsService);
+  private readonly scammerAlert = inject(ScammerAlertService);
 
   protected readonly freeCustomer = FREE_CUSTOMER;
 
   readonly products = signal<Product[]>([]);
   readonly customers = signal<Customer[]>([]);
   readonly channels = signal<Channel[]>([]);
+  readonly submitting = signal(false);
 
   readonly customerOptions = computed(() => [
     { id: '', label: 'Seleccionar cliente…' },
@@ -316,6 +332,7 @@ export class OrderFormDialogComponent implements OnInit {
     {
       customerId: [''],
       customerName: [''],
+      customerPhone: [''],
       channelId: [''],
       notes: [''],
       items: this.fb.array<FormGroup>([], Validators.minLength(1)),
@@ -440,38 +457,50 @@ export class OrderFormDialogComponent implements OnInit {
     return `$${value.toFixed(2)}`;
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    const v = this.form.getRawValue();
-    const rawCustomerId = (v.customerId as string) || '';
-    const isFree = rawCustomerId === FREE_CUSTOMER;
-    const customerId = isFree ? undefined : rawCustomerId || undefined;
-    const selectedCustomer = this.customers().find((c) => c.id === customerId);
+    if (this.submitting()) return;
+    this.submitting.set(true);
+    try {
+      const v = this.form.getRawValue();
+      const rawCustomerId = (v.customerId as string) || '';
+      const isFree = rawCustomerId === FREE_CUSTOMER;
+      const customerId = isFree ? undefined : rawCustomerId || undefined;
+      const selectedCustomer = this.customers().find((c) => c.id === customerId);
+      const freePhone = isFree ? (v.customerPhone ?? '').trim() : '';
+      const phoneToCheck = isFree ? freePhone || undefined : selectedCustomer?.phone;
 
-    const items: OrderItemInput[] = this.items.controls.map((g) => {
-      const iv = g.getRawValue();
-      return {
-        productId: iv.productId || undefined,
-        productName: iv.productName,
-        unitPrice: Number(iv.unitPrice),
-        quantity: Number(iv.quantity),
-        commissionType: (iv.commissionType ?? 'percent') as CommissionType,
-        commissionValue: Number(iv.commissionValue ?? 0),
+      const proceed = await this.scammerAlert.confirmIfReported(phoneToCheck);
+      if (!proceed) return;
+
+      const items: OrderItemInput[] = this.items.controls.map((g) => {
+        const iv = g.getRawValue();
+        return {
+          productId: iv.productId || undefined,
+          productName: iv.productName,
+          unitPrice: Number(iv.unitPrice),
+          quantity: Number(iv.quantity),
+          commissionType: (iv.commissionType ?? 'percent') as CommissionType,
+          commissionValue: Number(iv.commissionValue ?? 0),
+        };
+      });
+
+      const input: OrderInput = {
+        customerId: isFree ? undefined : customerId,
+        customerName: isFree
+          ? (v.customerName ?? '').trim()
+          : (selectedCustomer?.name ?? ''),
+        customerPhone: isFree ? freePhone || undefined : undefined,
+        channelId: v.channelId || undefined,
+        notes: v.notes?.trim() || undefined,
+        items,
       };
-    });
-
-    const input: OrderInput = {
-      customerId: isFree ? undefined : customerId,
-      customerName: isFree
-        ? (v.customerName ?? '').trim()
-        : (selectedCustomer?.name ?? ''),
-      channelId: v.channelId || undefined,
-      notes: v.notes?.trim() || undefined,
-      items,
-    };
-    this.dialogRef.close(input);
+      this.dialogRef.close(input);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 }

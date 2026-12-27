@@ -1,0 +1,23 @@
+/* Estilos del catálogo de ofertas mayoristas (la tabla usa clases globales). */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+/* Precio y comisión: dos líneas fijas, precio arriba y comisión en gris debajo. */
+.price-cell {
+  line-height: 1.35;
+}
+
+.price-line {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.commission-line {
+  color: var(--color-muted);
+  font-size: 0.875em;
+}

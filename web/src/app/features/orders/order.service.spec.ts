@@ -181,6 +181,24 @@ describe('OrderService', () => {
       );
       expect(callsFor('orders', 'insert')).toHaveLength(0);
     });
+
+    it('envía customer_phone recortado y null si viene vacío', async () => {
+      enqueue('orders', orderRow({ id: 'order-a' }), null);
+      enqueue('order_items', [itemRow()], null);
+      enqueue('commissions', null, null);
+      enqueue('orders', orderRow({ id: 'order-b' }), null);
+      enqueue('order_items', [itemRow()], null);
+      enqueue('commissions', null, null);
+
+      await service.create({ ...orderInput, customerPhone: '  +53 5555-1234  ' });
+      await service.create({ ...orderInput, customerPhone: '   ' });
+
+      const inserts = callsFor('orders', 'insert').map(
+        (c) => c.args[0] as Record<string, unknown>,
+      );
+      expect(inserts[0]['customer_phone']).toBe('+53 5555-1234');
+      expect(inserts[1]['customer_phone']).toBeNull();
+    });
   });
 
   describe('updateItem', () => {

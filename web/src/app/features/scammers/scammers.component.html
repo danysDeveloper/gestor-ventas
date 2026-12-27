@@ -1,0 +1,87 @@
+<div class="page-header">
+  <h1>Estafadores</h1>
+  <button type="button" class="btn btn-primary" (click)="nuevoReporte()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nuevo reporte</span>
+  </button>
+</div>
+
+<label class="visually-hidden" for="scammers-search">Buscar</label>
+<div class="field-icon search-field">
+  <input
+    class="input"
+    id="scammers-search"
+    type="text"
+    [value]="query()"
+    (input)="query.set($any($event.target).value)"
+    placeholder="Nombre, teléfono, dirección o reportado por"
+  />
+  <svg data-p-icon="search" aria-hidden="true"></svg>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+  <button type="button" class="btn btn-outline" (click)="cargar()">Reintentar</button>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de estafadores">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nombre / Alias</th>
+          <th>Teléfonos</th>
+          <th>Dirección</th>
+          <th>Reportado por</th>
+          <th>Fecha</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of filtered(); track s.id) {
+          <tr>
+            <td>{{ s.name }}</td>
+            <td>
+              @for (phone of s.phones; track $index) {
+                <span class="phone-item">{{ phone }}</span>
+              }
+            </td>
+            <td>{{ s.address ?? '—' }}</td>
+            <td>{{ s.reportedBy ?? '—' }}</td>
+            <td>{{ formatDate(s.reportedAt) }}</td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="editar(s)"
+                title="Editar"
+                aria-label="Editar reporte"
+              >
+                <svg data-p-icon="pencil" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-text btn-icon btn-sm"
+                (click)="eliminar(s)"
+                title="Eliminar"
+                aria-label="Eliminar reporte"
+              >
+                <svg data-p-icon="trash" aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay reportes{{ query() ? ' que coincidan con la búsqueda' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

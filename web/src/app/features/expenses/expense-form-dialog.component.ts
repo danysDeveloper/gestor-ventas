@@ -68,6 +68,14 @@ function maxDateValidator(max: Date): (control: AbstractControl) => ValidationEr
             <small class="field-error">La fecha no puede ser futura</small>
           }
         </div>
+
+        <div class="field half-width">
+          <label class="field-label" for="expense-currency">Moneda</label>
+          <select class="input" id="expense-currency" formControlName="currency">
+            <option value="USD">USD</option>
+            <option value="CUP">CUP</option>
+          </select>
+        </div>
       </div>
 
       <div class="field full-width">
@@ -143,6 +151,7 @@ export class ExpenseFormDialogComponent {
     ],
     category: [this.data?.category ?? 'Otro', Validators.required],
     description: [this.data?.description ?? ''],
+    currency: [this.data?.currency ?? 'USD'],
   });
 
   protected submit(): void {
@@ -154,6 +163,8 @@ export class ExpenseFormDialogComponent {
       expenseDate: toDateInputValue(value.expenseDate),
       category: value.category.trim(),
       description: value.description.trim() || undefined,
+      // Moneda elegida en el selector (default USD).
+      currency: value.currency,
     };
     this.dialogRef.close(input);
   }

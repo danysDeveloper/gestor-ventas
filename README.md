@@ -8,7 +8,8 @@
 
 Aplicación web (SPA) para gestionar un negocio de **ventas por comisión** (intermediación / dropshipping):
 catálogo de productos y proveedores, canales de venta, clientes, pedidos con flujo de estados,
-comisiones con liquidación manual, gastos y dashboard financiero.
+comisiones con liquidación manual, gastos y dashboard financiero, **productos mayoristas** (catálogo
+de ofertas, ventas e importaciones) y una lista privada de **estafadores** con alerta al registrar ventas.
 
 La interfaz sigue la estructura del dashboard [Avalon](https://avalon.primeng.dev/dashboard/e-commerce)
 adaptada a la paleta **Coral**, y está construida con **Angular 22 + Tailwind CSS v4**; usa primitivas
@@ -45,20 +46,41 @@ librerías de componentes (sin PrimeNG, Angular Material ni CDK).
   vista de detalle con galería.
 - **Proveedores** — CRUD con datos de contacto, notas y búsqueda.
 - **Canales de venta** — CRUD con notas y estado activo/inactivo; búsqueda.
-- **Clientes** — CRUD con teléfono, email, dirección y notas; búsqueda.
-- **Pedidos** — alta con cliente, canal, notas e ítems (producto, cantidad, precio unitario y comisión
-  calculada por línea), con subtotal, comisión total y total. Listado filtrable por estado y detalle con
-  máquina de estados:
+- **Clientes** — CRUD con teléfono, email, dirección, notas y elegibilidad de importación (**MIPYME**,
+  **permiso de importación** y nº opcional); búsqueda.
+- **Pedidos** — alta con cliente (de la lista o nombre libre con teléfono opcional guardado), canal,
+  notas e ítems (producto, cantidad, precio unitario y comisión calculada por línea), con subtotal,
+  comisión total y total. Listado filtrable por estado y detalle con máquina de estados:
   `Pendiente → Enviado a proveedor → Enviado → Entregado`, con cancelación y devolución sujetas a
   reglas (`cancelled` y `returned` son terminales).
-- **Comisiones** — listado con filtros por estado y rango de fechas, selección múltiple y liquidación
-  manual: marcar como cobradas (`settled_at`) o revertir a pendientes. Las comisiones de pedidos
-  cancelados o devueltos quedan excluidas.
+- **Productos mayoristas** — sección propia con tres pestañas:
+  - **Catálogo de ofertas** — ofertas normales (precio por unidad base con escalones por cantidad y
+    comisión por porcentaje, por unidad/artículo o empaque, o fija por compra mínima en bloques) y de
+    importación (precio por contenedor y comisión fija por contenedor), con imágenes en el bucket
+    privado y borrado lógico.
+  - **Ventas mayoristas** — ventas normales con ítems de varios proveedores, moneda de pago elegida
+    (USD/CUP, sin conversión), subtotal/total y comisiones por ítem en su propia moneda; flujo de
+    estados igual al de pedidos y detalle con snapshots de la oferta (no editable ítem por ítem).
+  - **Importaciones** — reservas para clientes MIPYME con permiso de importación: contenedores,
+    precio por contenedor, total, reserva 10 % y saldo 90 % con fechas de pago, comisión fija por
+    contenedor y estados `Reservado → En tránsito → Llegó al puerto → Entregado` (cancelable solo
+    en `Reservado`).
+- **Comisiones** — listado multi-origen (pedidos, ventas mayoristas y reservas de importación) con
+  filtros por estado y rango de fechas, totales separados por moneda (USD/CUP), selección múltiple y
+  liquidación manual: marcar como cobradas (`settled_at`) o revertir a pendientes. Las comisiones de
+  pedidos/ventas cancelados o devueltos y reservas canceladas quedan excluidas.
 - **Gastos** — CRUD con categoría (texto libre con sugerencias: Compra, Envío, Publicidad, Otro),
-  importe, fecha y descripción; borrado lógico (`deleted_at`).
-- **Finanzas** — dashboard por rango de fechas inclusivo (mes actual por defecto): comisiones cobradas,
-  comisiones pendientes (informativas, fuera del neto), gastos y neto (`cobradas − gastos`), más una
-  tabla de movimientos unificados ordenada por fecha.
+  importe, moneda (USD por defecto o CUP), fecha y descripción; borrado lógico (`deleted_at`).
+- **Finanzas** — dashboard por rango de fechas inclusivo (mes actual por defecto): bloques separados
+  para USD y CUP con comisiones cobradas, comisiones pendientes (informativas, fuera del neto), gastos
+  (por `expense_date`) y neto (`cobradas − gastos`), más una tabla de movimientos unificados con
+  columna de moneda ordenada por fecha.
+- **Estafadores** — lista privada de reportes de proveedores (nombre/alias, varios teléfonos,
+  dirección, detalles, reportado por y fecha) con CRUD y borrado lógico. Los teléfonos se normalizan
+  (incluido el prefijo cubano `+53`) y se buscan con `.overlaps` sobre un índice GIN; al registrar un
+  pedido, venta mayorista o reserva de importación se comprueba el teléfono del cliente y, si
+  coincide, una alerta SweetAlert2 muestra todos los reportes y permite continuar o cancelar (nunca
+  bloquea: sin teléfono válido no consulta y un fallo de red avisa con un toast y deja continuar).
 - **UI/UX** — sidebar blanca flotante y drawer en móvil, controles compactos de 36 px, modales
   accesibles con `<dialog>` nativo (focus trap, `Esc`, backdrop), confirmaciones y toasts con
   SweetAlert2 (WAI-ARIA), estados de carga/vacío/error, foco visible y enlace «Saltar al contenido».
@@ -114,7 +136,9 @@ gestor-ventas/
 ├── supabase/migrations/
 │   ├── 0001_init.sql          # Esquema, triggers, índices, RLS y bucket de Storage
 │   ├── 0002_grants.sql        # Grants explícitos de la Data API para authenticated
-│   └── 0003_auto_sku.sql      # Secuencia + trigger del SKU automático (PRO-0002)
+│   ├── 0003_auto_sku.sql      # Secuencia + trigger del SKU automático (PRO-0002)
+│   ├── 0004_wholesale.sql     # Clientes MIPYME, moneda en gastos, ofertas/ventas/importaciones y comisiones multi-origen
+│   └── 0005_scammers.sql      # Teléfono en pedidos y tabla scammers con índice GIN
 └── web/                       # Aplicación Angular 22
     ├── public/_redirects      # Fallback SPA para Cloudflare Pages
     ├── .postcssrc.json        # Plugin @tailwindcss/postcss
@@ -146,7 +170,9 @@ gestor-ventas/
 - **Controles nativos** — `<select>`, `<input type="date">`, checkbox, radios segmentados y
   `<dialog>`; sin dependencias de UI pesadas.
 - **Lógica de dominio pura y testeada** — `commission.ts` (redondeo monetario y comisión por línea),
-  `order-state.ts` (transiciones permitidas), `finance.ts` (rangos inclusivos y métricas) y
+  `money.ts` (formato y monedas USD/CUP sin conversión), `order-state.ts` (transiciones permitidas),
+  `wholesale.ts` (ofertas, líneas mayoristas y reservas de importación), `scammer.ts` (normalización,
+  validación y búsqueda de teléfonos), `finance.ts` (rangos inclusivos y métricas por moneda) y
   `db-errors.ts` (mensajes de errores de Postgres/PostgREST).
 - **Diseño** — tipografía General Sans (Fontshare) para texto y Geist Mono (Google Fonts) para cifras;
   controles de 36 px con radio 6 px, tarjetas con radio 12 px, bordes finos y primario coral oscuro
@@ -184,12 +210,17 @@ npm ci
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. Ejecuta en orden [`0001_init.sql`](supabase/migrations/0001_init.sql),
-   [`0002_grants.sql`](supabase/migrations/0002_grants.sql) y
-   [`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql) en el **SQL Editor** del proyecto.
+   [`0002_grants.sql`](supabase/migrations/0002_grants.sql),
+   [`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql),
+   [`0004_wholesale.sql`](supabase/migrations/0004_wholesale.sql) y
+   [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) en el **SQL Editor** del proyecto.
    `0001_init.sql` crea las tablas, triggers, índices, políticas RLS y el bucket privado
    `product-images`; `0002_grants.sql` concede los permisos explícitos a `authenticated` que Supabase
    exige desde 2026 para exponer tablas nuevas a la Data API (sin ellos, PostgREST devuelve `42501`);
-   `0003_auto_sku.sql` crea la secuencia y el trigger que generan el SKU automático `PRO-0002`.
+   `0003_auto_sku.sql` crea la secuencia y el trigger que generan el SKU automático `PRO-0002`;
+   `0004_wholesale.sql` añade la elegibilidad de importación en clientes, la moneda en gastos, las
+   tablas mayoristas y las comisiones multi-origen/multimoneda; y `0005_scammers.sql` añade
+   `orders.customer_phone` y la tabla `scammers` con su índice GIN.
 3. En **Authentication → Users**, crea el usuario con el que entrarás a la app (email + contraseña).
    La app está pensada para un único usuario: desactiva el registro público en
    **Authentication → Sign In / Providers → Email → «Allow new users to sign up»**.
@@ -220,10 +251,13 @@ La aplicación redirige a `/login`; tras autenticarte entra en `/products`.
 
 ## Base de datos
 
-El esquema completo está en [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql),
-los permisos explícitos de la Data API en
-[`supabase/migrations/0002_grants.sql`](supabase/migrations/0002_grants.sql) y el SKU automático en
-[`supabase/migrations/0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql).
+El esquema está en las migraciones de [`supabase/migrations/`](supabase/migrations/):
+[`0001_init.sql`](supabase/migrations/0001_init.sql) (esquema base),
+[`0002_grants.sql`](supabase/migrations/0002_grants.sql) (permisos explícitos de la Data API),
+[`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql) (SKU automático),
+[`0004_wholesale.sql`](supabase/migrations/0004_wholesale.sql) (mayoristas, importaciones, monedas y
+comisiones multi-origen) y [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) (estafadores y
+teléfono en pedidos).
 
 | Tabla | Propósito |
 |---|---|
@@ -231,24 +265,36 @@ los permisos explícitos de la Data API en
 | `products` | Catálogo: SKU único automático (`PRO-0002`), precio, costo, stock, comisión (`percent`/`fixed`), estado, imágenes y soft delete |
 | `channels` | Canales de venta (activo/inactivo, soft delete) |
 | `product_channels` | Relación N:M entre productos y canales |
-| `customers` | Clientes (contacto, dirección, notas, soft delete) |
-| `orders` | Pedidos con snapshot de cliente, estado, subtotal, comisión total y total |
+| `customers` | Clientes (contacto, dirección, notas, soft delete) y elegibilidad de importación (`is_mipyme`, `has_import_permit`, `import_permit_number`) |
+| `orders` | Pedidos con snapshot de cliente, estado, subtotal, comisión total, total y teléfono opcional (`customer_phone`) |
 | `order_items` | Líneas del pedido con snapshot de producto, precio unitario, cantidad y comisión |
-| `commissions` | Comisiones por pedido/línea (`pending` / `settled`, `settled_at`) |
-| `expenses` | Gastos por categoría, importe y fecha (soft delete) |
+| `commissions` | Comisiones multi-origen (`source`: `order`/`wholesale`/`import`) y multimoneda (`currency`), `pending`/`settled` y `settled_at`; `order_id` nullable y referencias a venta/ítem mayorista y reserva |
+| `expenses` | Gastos por categoría, importe, moneda (`USD`/`CUP`; existentes en `USD`) y fecha (soft delete) |
+| `wholesale_offers` | Ofertas mayoristas normales e importación (empaque, precios por contenedor, configuración de comisión, estado, imágenes y soft delete) |
+| `wholesale_price_tiers` | Escalones de precio por unidad base según cantidad de empaques |
+| `wholesale_commission_tiers` | Escalones de comisión fija por compra mínima (bloques) |
+| `wholesale_orders` | Ventas mayoristas normales (cliente, teléfono, canal, moneda, estado, subtotal y total) |
+| `wholesale_order_items` | Ítems de venta mayorista con snapshots de oferta/proveedor/empaque y comisión en su moneda |
+| `import_reservations` | Reservas de importación (cliente, oferta, contenedores, precio, total, 10 %/90 %, fechas de pago y estado) |
+| `scammers` | Reportes de estafadores (`phones`, `phones_normalized`, dirección, detalles, reportado por, fecha y soft delete) |
 
-- **Grants + RLS** — `0002_grants.sql` concede `select, insert, update, delete` sobre las 9 tablas a
-  `authenticated` (sin grants a `anon`). Todas las tablas tienen Row Level Security activado con una
+- **Grants + RLS** — `0002_grants.sql` concede `select, insert, update, delete` sobre las 9 tablas
+  originales a `authenticated` (sin grants a `anon`); `0004_wholesale.sql` y `0005_scammers.sql` hacen
+  lo propio con las 7 tablas nuevas. Todas las tablas tienen Row Level Security activado con una
   política `owner_all` para `authenticated`; el acceso anónimo queda bloqueado y la autorización es de
   «usuario único».
 - **SKU automático** — `0003_auto_sku.sql` crea la secuencia `public.products_sku_seq` (empieza en 2)
   y el trigger `products_auto_sku` (`before insert`) que asigna `PRO-` + 4 dígitos cuando el cliente no
   envía `sku`. El SKU existente `0001` no se renombra. La app lo muestra en solo lectura (en creación
   como «Automático») y no lo envía en `create`/`update`.
-- **Storage** — bucket privado `product-images` con política para `authenticated`; las imágenes se
-  muestran mediante signed URLs generadas desde el frontend.
-- **Triggers** — `updated_at` se actualiza automáticamente en las tablas que lo tienen y
-  `products_auto_sku` genera el SKU al insertar un producto.
+- **Storage** — bucket privado `product-images` con política para `authenticated`; guarda imágenes de
+  productos y de ofertas mayoristas (`wholesale/{offerId}/...`) y se sirven mediante signed URLs
+  generadas desde el frontend.
+- **Triggers** — `updated_at` se actualiza automáticamente en las tablas que lo tienen (incluidas
+  `wholesale_offers`, `wholesale_orders`, `import_reservations` y `scammers`) y `products_auto_sku`
+  genera el SKU al insertar un producto.
+- **Búsqueda de teléfonos reportados** — índice GIN `scammers_phones_normalized_gin_idx` sobre
+  `phones_normalized`, usado por `findByPhones` con `.overlaps`.
 
 ## Scripts disponibles
 
@@ -265,12 +311,14 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **24 archivos de spec / 123 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
-  estados de pedido, finanzas, modelos, errores de BD), servicios con Supabase mockeado, diálogos,
-  primitivas de UI y helpers de SweetAlert2 (confirmación/toast).
-- `npx ng test --watch=false` → **123 passed**.
-- `npx ng build` → build de producción correcto: ~**815 kB** iniciales (≈180 kB de transferencia
-  estimada) y ~18.5 kB de CSS. El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
+- **47 archivos de spec / 343 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+  moneda, estados de pedido, finanzas por moneda, mayoristas, importaciones, estafadores, modelos,
+  errores de BD), servicios con Supabase mockeado, diálogos, primitivas de UI y helpers de
+  SweetAlert2 (confirmación/toast/alerta de estafadores).
+- `npx ng test --watch=false` → **343 passed** (47 archivos).
+- `npx ng build` → build de producción correcto: `main` ~**997 kB** (≈210 kB de transferencia
+  estimada), CSS ~**18.7 kB** (~4.4 kB de transferencia) y ~**1.02 MB** iniciales (≈214 kB de
+  transferencia estimada). El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
 - No hay tests end-to-end ni pipeline de CI en el repositorio; la verificación visual se realizó con
   Puppeteer sobre Supabase mockeado.
@@ -305,6 +353,10 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 - [`docs/deploy.md`](docs/deploy.md) — despliegue en Cloudflare Pages paso a paso.
 - [`odd/tasks/gestor-ventas.md`](odd/tasks/gestor-ventas.md) — spec y diseño original del producto.
+- [`odd/tasks/productos-mayoristas.md`](odd/tasks/productos-mayoristas.md) — spec y plan de productos
+  mayoristas, importaciones, comisiones multi-origen y finanzas multimoneda.
+- [`odd/tasks/estafadores.md`](odd/tasks/estafadores.md) — spec y plan de la lista privada de
+  estafadores y la alerta al registrar ventas.
 - [`odd/tasks/tailwind-ui-rewrite.md`](odd/tasks/tailwind-ui-rewrite.md) — documento ODD del rewrite de
   UI a Angular 22 + Tailwind puro: requisitos, tareas, decisiones, verificación y registro del ajuste
   del scrollbar del formulario de producto.
@@ -313,11 +365,13 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (123/123 tests, build de producción correcto, revisión visual en
+- **Estado**: funcional y verificado (343/343 tests, build de producción correcto, revisión visual en
   1440 px, 1920 px y móvil).
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.
 - La liquidación de comisiones es **manual** (no se integra con pasarelas de pago).
+- Las ventas mayoristas **no se editan ítem por ítem** tras crearse: si hay un error se cancela y se
+  crea otra; el detalle solo permite transiciones de estado.
 - Sin CI ni tests end-to-end configurados.
 - Aviso de presupuesto de bundle (500 kB de aviso; 1.50 MB de error).
 

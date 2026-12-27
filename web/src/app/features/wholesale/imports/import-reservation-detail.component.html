@@ -1,0 +1,203 @@
+<div class="page-header">
+  <h1>
+    <a
+      class="back-link"
+      routerLink="/wholesale"
+      title="Volver a mayoristas"
+      aria-label="Volver a mayoristas"
+    >
+      <svg data-p-icon="arrow-left" aria-hidden="true"></svg>
+    </a>
+    Reserva de importación #{{ reservation()?.id?.slice(0, 8) ?? '' }}
+  </h1>
+  @if (reservation(); as r) {
+    <span class="chip" [ngClass]="statusChipClass(r.status)">{{ statusLabels[r.status] }}</span>
+  }
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+  <a class="btn btn-text" routerLink="/wholesale">Volver a mayoristas</a>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else if (reservation(); as r) {
+  <!-- Flujo de estados -->
+  <div class="flow" aria-label="Flujo de la reserva de importación">
+    @for (step of flow; track step; let i = $index) {
+      <div
+        class="flow-step"
+        [class.done]="currentFlowIndex() > i"
+        [class.current]="currentFlowIndex() === i"
+      >
+        <span class="flow-dot"></span>
+        <span class="flow-label">{{ statusLabels[step] }}</span>
+      </div>
+      @if (i < flow.length - 1) {
+        <div class="flow-line" [class.done]="currentFlowIndex() > i"></div>
+      }
+    }
+    @if (r.status === 'cancelled') {
+      <div class="flow-terminal">
+        <span class="chip" [ngClass]="statusChipClass(r.status)">{{ statusLabels[r.status] }}</span>
+      </div>
+    }
+  </div>
+
+  @if (actionError(); as msg) {
+    <p class="error-message" role="alert">{{ msg }}</p>
+  }
+
+  <!-- Acciones de transición -->
+  @if (availableTransitions().length > 0) {
+    <div class="actions">
+      @for (t of availableTransitions(); track t) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          [class.btn-danger]="t === 'cancelled'"
+          [disabled]="transitioning()"
+          (click)="transition(t)"
+        >
+          {{ transitionLabel(t) }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="detail-grid">
+    <section class="card">
+      <h2>Datos de la reserva</h2>
+      <dl>
+        <div>
+          <dt>Cliente</dt>
+          <dd>{{ r.customerName }}</dd>
+        </div>
+        <div>
+          <dt>Oferta</dt>
+          <dd>{{ r.offerName }}</dd>
+        </div>
+        <div>
+          <dt>Contenedores</dt>
+          <dd>{{ r.containers }}</dd>
+        </div>
+        <div>
+          <dt>Moneda</dt>
+          <dd>{{ r.currency }}</dd>
+        </div>
+        <div>
+          <dt>Creado</dt>
+          <dd>{{ r.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Actualizado</dt>
+          <dd>{{ r.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card totals-card">
+      <h2>Importes</h2>
+      <dl>
+        <div>
+          <dt>Precio por contenedor</dt>
+          <dd>{{ money(r.unitPrice, r.currency) }}</dd>
+        </div>
+        <div class="grand">
+          <dt>Total</dt>
+          <dd>{{ money(r.total, r.currency) }}</dd>
+        </div>
+        <div>
+          <dt>Reserva (10%)</dt>
+          <dd>{{ money(r.reserveAmount, r.currency) }}</dd>
+        </div>
+        <div>
+          <dt>Saldo (90%)</dt>
+          <dd>{{ money(r.balanceAmount, r.currency) }}</dd>
+        </div>
+      </dl>
+      <p class="hint">
+        La reserva (10%) y el saldo (90%) se pagan por separado; la comisión fija por contenedor
+        se gestiona en Comisiones.
+      </p>
+    </section>
+  </div>
+
+  <section class="card payments-card">
+    <h2>Pagos</h2>
+    <div class="payments-grid">
+      <div class="payment">
+        <h3>Reserva (10%) · {{ money(r.reserveAmount, r.currency) }}</h3>
+        @if (r.reservePaidAt) {
+          <p class="payment-status paid">Pagado el {{ formatDate(r.reservePaidAt) }}</p>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="paying()"
+            (click)="markReservePending()"
+          >
+            Marcar pendiente
+          </button>
+        } @else {
+          <p class="payment-status pending">Pendiente</p>
+          <div class="payment-form">
+            <label class="field-label" for="import-reserve-paid-date">Fecha de pago</label>
+            <input
+              class="input"
+              id="import-reserve-paid-date"
+              type="date"
+              [ngModel]="reserveDate()"
+              (ngModelChange)="reserveDate.set($event)"
+            />
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              [disabled]="paying()"
+              (click)="markReservePaid()"
+            >
+              Marcar pagado
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="payment">
+        <h3>Saldo (90%) · {{ money(r.balanceAmount, r.currency) }}</h3>
+        @if (r.balancePaidAt) {
+          <p class="payment-status paid">Pagado el {{ formatDate(r.balancePaidAt) }}</p>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="paying()"
+            (click)="markBalancePending()"
+          >
+            Marcar pendiente
+          </button>
+        } @else {
+          <p class="payment-status pending">Pendiente</p>
+          <div class="payment-form">
+            <label class="field-label" for="import-balance-paid-date">Fecha de pago</label>
+            <input
+              class="input"
+              id="import-balance-paid-date"
+              type="date"
+              [ngModel]="balanceDate()"
+              (ngModelChange)="balanceDate.set($event)"
+            />
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              [disabled]="paying()"
+              (click)="markBalancePaid()"
+            >
+              Marcar pagado
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+}

@@ -70,27 +70,39 @@ describe('rangos de fecha financieros (bordes inclusivos)', () => {
 });
 
 describe('buildFinanceSummary', () => {
-  it('calcula net = cobradas − gastos (pendientes no cuentan)', () => {
+  it('resumen por moneda: netos independientes y pendientes fuera del neto', () => {
     const s = buildFinanceSummary({
-      commissionsCollected: 150.5,
-      commissionsPending: 80,
-      expenses: 40.25,
+      commissionsCollected: [
+        { amount: 150.5, currency: 'USD' },
+        { amount: 200, currency: 'CUP' },
+      ],
+      commissionsPending: [{ amount: 80, currency: 'USD' }],
+      expenses: [
+        { amount: 40.25, currency: 'USD' },
+        { amount: 500, currency: 'CUP' },
+      ],
     });
-    expect(s).toEqual({
+    expect(s.USD).toEqual({
       commissionsCollected: 150.5,
       commissionsPending: 80,
       expenses: 40.25,
       net: 110.25,
     });
+    expect(s.CUP).toEqual({
+      commissionsCollected: 200,
+      commissionsPending: 0,
+      expenses: 500,
+      net: -300,
+    });
   });
 
-  it('redondea el neto a 2 decimales', () => {
+  it('redondea a 2 decimales', () => {
     const s = buildFinanceSummary({
-      commissionsCollected: 10.005,
-      commissionsPending: 0,
-      expenses: 0,
+      commissionsCollected: [{ amount: 10.005, currency: 'USD' }],
+      commissionsPending: [],
+      expenses: [],
     });
-    expect(s.net).toBe(10.01);
+    expect(s.USD.commissionsCollected).toBe(10.01);
   });
 });
 
@@ -101,6 +113,7 @@ describe('expenseToMovement / sortMovementsDesc', () => {
     amount: 25,
     description: 'Mercadería',
     expenseDate: '2025-03-10',
+    currency: 'USD',
     createdAt: 't',
     updatedAt: 't',
   };
@@ -112,6 +125,7 @@ describe('expenseToMovement / sortMovementsDesc', () => {
     expect(m.label).toBe('Mercadería');
     expect(m.detail).toBe('Compra');
     expect(m.date).toBe('2025-03-10T12:00:00.000Z');
+    expect(m.currency).toBe('USD');
   });
 
   it('usa la categoría como label si no hay descripción', () => {
@@ -121,9 +135,9 @@ describe('expenseToMovement / sortMovementsDesc', () => {
   });
 
   it('ordena movimientos por fecha descendente', () => {
-    const a: FinanceMovement = { id: 'a', kind: 'expense', date: '2025-01-01T12:00:00.000Z', label: 'a', amount: 1 };
-    const b: FinanceMovement = { id: 'b', kind: 'expense', date: '2025-03-01T12:00:00.000Z', label: 'b', amount: 1 };
-    const c: FinanceMovement = { id: 'c', kind: 'expense', date: '2025-02-01T12:00:00.000Z', label: 'c', amount: 1 };
+    const a: FinanceMovement = { id: 'a', kind: 'expense', date: '2025-01-01T12:00:00.000Z', label: 'a', amount: 1, currency: 'USD' };
+    const b: FinanceMovement = { id: 'b', kind: 'expense', date: '2025-03-01T12:00:00.000Z', label: 'b', amount: 1, currency: 'USD' };
+    const c: FinanceMovement = { id: 'c', kind: 'expense', date: '2025-02-01T12:00:00.000Z', label: 'c', amount: 1, currency: 'USD' };
     expect(sortMovementsDesc([a, b, c]).map((m) => m.id)).toEqual(['b', 'c', 'a']);
   });
 });
