@@ -20,22 +20,46 @@
 } @else if (product(); as p) {
   <div class="detail-layout">
     <section class="gallery">
-      @if (gallery().length > 0) {
-        <div class="gallery-grid">
-          @for (img of gallery(); track img.path) {
-            @if (img.url) {
-              <img class="gallery-img" [src]="img.url" [alt]="'Imagen de ' + p.name" />
-            } @else {
-              <div class="gallery-img gallery-broken">
-                <svg data-p-icon="image" aria-hidden="true"></svg>
-              </div>
-            }
+      <div class="gallery-cover">
+        <img
+          class="gallery-img"
+          ngSrc="/images/producto-por-defecto.png"
+          fill
+          sizes="(max-width: 800px) 100vw, 50vw"
+          alt=""
+          aria-hidden="true"
+        />
+        @if (cover(); as image) {
+          @if (image.url) {
+            <img
+              class="gallery-img"
+              [ngSrc]="image.url"
+              fill
+              sizes="(max-width: 800px) 100vw, 50vw"
+              priority
+              disableOptimizedSrcset
+              [alt]="'Imagen de ' + p.name"
+              (error)="onImageError(image.path)"
+            />
           }
-        </div>
-      } @else {
-        <div class="gallery-empty">
-          <svg data-p-icon="image" aria-hidden="true"></svg>
-          <span>Sin imágenes</span>
+        }
+      </div>
+
+      @if (thumbs().length > 0) {
+        <div class="gallery-thumbs">
+          @for (img of thumbs(); track img.path) {
+            <div class="gallery-thumb">
+              <img
+                class="gallery-img"
+                [ngSrc]="img.url ?? DEFAULT_IMAGE"
+                fill
+                sizes="88px"
+                disableOptimizedSrcset
+                [alt]="'Imagen de ' + p.name"
+                (error)="onImageError(img.path)"
+              />
+            </div>
+          }
         </div>
       }
     </section>

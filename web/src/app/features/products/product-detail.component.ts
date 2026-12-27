@@ -1,8 +1,7 @@
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { NgClass, NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ArrowLeft } from '@primeicons/angular/arrow-left';
-import { Image } from '@primeicons/angular/image';
 import { Pencil } from '@primeicons/angular/pencil';
 import type { Channel } from '../../core/models/channel.model';
 import type { Supplier } from '../../core/models/supplier.model';
@@ -28,7 +27,7 @@ interface GalleryImage {
 
 @Component({
   selector: 'app-product-detail',
-  imports: [NgClass, RouterLink, ArrowLeft, Image, Pencil],
+  imports: [NgClass, NgOptimizedImage, RouterLink, ArrowLeft, Pencil],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
 })
@@ -45,6 +44,11 @@ export class ProductDetailComponent implements OnInit {
   readonly gallery = signal<GalleryImage[]>([]);
   readonly supplier = signal<Supplier | null>(null);
   readonly channels = signal<Channel[]>([]);
+
+  /** Imagen de relleno mientras carga la foto real o si no hay ninguna. */
+  readonly DEFAULT_IMAGE = '/images/producto-por-defecto.png';
+  readonly cover = computed(() => this.gallery()[0] ?? null);
+  readonly thumbs = computed(() => this.gallery().slice(1));
 
   /**
    * Las signed URLs caducan a la hora; al volver a la pestaña se renueva
@@ -83,6 +87,13 @@ export class ProductDetailComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Oculta una imagen que no cargó para dejar la imagen por defecto. */
+  onImageError(path: string): void {
+    this.gallery.update((list) =>
+      list.map((img) => (img.path === path ? { ...img, url: null } : img)),
+    );
   }
 
   private async loadGallery(product: Product): Promise<void> {
