@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { Bars } from '@primeicons/angular/bars';
 import { Box } from '@primeicons/angular/box';
+import { ChartBar } from '@primeicons/angular/chart-bar';
 import { MoneyBill } from '@primeicons/angular/money-bill';
 import { Receipt } from '@primeicons/angular/receipt';
 import { Shield } from '@primeicons/angular/shield';
@@ -36,6 +37,7 @@ const MOBILE_QUERY = '(max-width: 959px)';
     RouterOutlet,
     Bars,
     Box,
+    ChartBar,
     MoneyBill,
     Receipt,
     Shield,
@@ -58,6 +60,7 @@ export class ShellComponent implements OnInit {
   readonly mobileMenuOpen = signal(false);
 
   readonly navItems: NavItem[] = [
+    { path: '/reports', label: 'Dashboard', icon: 'chart-bar' },
     { path: '/products', label: 'Productos', icon: 'box' },
     { path: '/suppliers', label: 'Proveedores', icon: 'truck' },
     { path: '/channels', label: 'Canales', icon: 'tag' },

@@ -75,6 +75,11 @@ librerías de componentes (sin PrimeNG, Angular Material ni CDK).
   para USD y CUP con comisiones cobradas, comisiones pendientes (informativas, fuera del neto), gastos
   (por `expense_date`) y neto (`cobradas − gastos`), más una tabla de movimientos unificados con
   columna de moneda ordenada por fecha.
+- **Dashboard** — informe del rango de fechas (mes actual por defecto): ventas por moneda separadas en
+  minorista, mayorista normal e importación; comisiones cobradas y pendientes en USD y CUP con su
+  origen; conteo de pedidos, ventas mayoristas, reservas y reportes de estafa; gráficos con
+  `ng2-charts` + Chart.js (ventas por día, tipos de negocio y mayorista normal/importación) y la
+  tabla de reportes de estafa del período. Todo se calcula al abrir la pantalla, sin tablas nuevas.
 - **Estafadores** — lista privada de reportes de proveedores (nombre/alias, varios teléfonos,
   dirección, detalles, reportado por y fecha) con CRUD y borrado lógico. Los teléfonos se normalizan
   (incluido el prefijo cubano `+53`) y se buscan con `.overlaps` sobre un índice GIN; al registrar un
@@ -93,6 +98,7 @@ librerías de componentes (sin PrimeNG, Angular Material ni CDK).
 | Estilos | Tailwind CSS v4 vía `@tailwindcss/postcss` + tokens `@theme static` y clases compartidas en `src/styles.css` |
 | Iconos | `@primeicons/angular` (componentes SVG standalone) |
 | UI de popups/notificaciones | [SweetAlert2](https://sweetalert2.github.io/) + `@sweetalert2/ngx-sweetalert2` (confirmaciones y toasts) |
+| Gráficos | `ng2-charts` 12 + [Chart.js](https://www.chartjs.org/) 4 (MIT) |
 | Backend | Supabase: Postgres + PostgREST, Auth y Storage con Row Level Security (RLS) |
 | Lenguaje | TypeScript 6 |
 | Tests | Vitest 5 + jsdom |
@@ -247,7 +253,7 @@ npm ci
 npm start        # ng serve → http://localhost:4200
 ```
 
-La aplicación redirige a `/login`; tras autenticarte entra en `/products`.
+La aplicación redirige a `/login`; tras autenticarte entra en `/reports` (Dashboard).
 
 ## Base de datos
 
@@ -311,13 +317,13 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **47 archivos de spec / 343 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
-  moneda, estados de pedido, finanzas por moneda, mayoristas, importaciones, estafadores, modelos,
-  errores de BD), servicios con Supabase mockeado, diálogos, primitivas de UI y helpers de
+- **49 archivos de spec / 363 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+  moneda, estados de pedido, finanzas por moneda, reportes, mayoristas, importaciones, estafadores,
+  modelos, errores de BD), servicios con Supabase mockeado, diálogos, primitivas de UI y helpers de
   SweetAlert2 (confirmación/toast/alerta de estafadores).
-- `npx ng test --watch=false` → **343 passed** (47 archivos).
-- `npx ng build` → build de producción correcto: `main` ~**997 kB** (≈210 kB de transferencia
-  estimada), CSS ~**18.7 kB** (~4.4 kB de transferencia) y ~**1.02 MB** iniciales (≈214 kB de
+- `npx ng test --watch=false` → **363 passed** (49 archivos).
+- `npx ng build` → build de producción correcto: `main` ~**1.23 MB** (≈273 kB de transferencia
+  estimada), CSS ~**18.7 kB** (~4.4 kB de transferencia) y ~**1.25 MB** iniciales (≈277 kB de
   transferencia estimada). El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
 - No hay tests end-to-end ni pipeline de CI en el repositorio; la verificación visual se realizó con
@@ -357,6 +363,8 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
   mayoristas, importaciones, comisiones multi-origen y finanzas multimoneda.
 - [`odd/tasks/estafadores.md`](odd/tasks/estafadores.md) — spec y plan de la lista privada de
   estafadores y la alerta al registrar ventas.
+- [`odd/tasks/fase-6-reportes.md`](odd/tasks/fase-6-reportes.md) — spec, decisiones y verificación de
+  la pantalla de reportes y estadísticas.
 - [`odd/tasks/tailwind-ui-rewrite.md`](odd/tasks/tailwind-ui-rewrite.md) — documento ODD del rewrite de
   UI a Angular 22 + Tailwind puro: requisitos, tareas, decisiones, verificación y registro del ajuste
   del scrollbar del formulario de producto.
@@ -365,8 +373,8 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (343/343 tests, build de producción correcto, revisión visual en
-  1440 px, 1920 px y móvil).
+- **Estado**: funcional y verificado (363/363 tests y build de producción correcto). La pantalla de
+  Reportes no se revisó visualmente en un navegador; falta comprobarla con sesión iniciada.
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.
 - La liquidación de comisiones es **manual** (no se integra con pasarelas de pago).

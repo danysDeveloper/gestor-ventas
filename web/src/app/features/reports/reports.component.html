@@ -1,0 +1,173 @@
+<div class="page-header">
+  <h1>Dashboard</h1>
+</div>
+
+<div class="filters">
+  <div class="field filter-field">
+    <label class="field-label" for="reports-from">Desde</label>
+    <input
+      class="input"
+      type="date"
+      id="reports-from"
+      [ngModel]="fromDate()"
+      (ngModelChange)="changeFrom($event)"
+      [attr.max]="toIso()"
+    />
+  </div>
+
+  <div class="field filter-field">
+    <label class="field-label" for="reports-to">Hasta</label>
+    <input
+      class="input"
+      type="date"
+      id="reports-to"
+      [ngModel]="toDate()"
+      (ngModelChange)="changeTo($event)"
+      [attr.min]="fromIso()"
+    />
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <h2 class="section-title">Ventas del período</h2>
+  <div class="totals" role="group" aria-label="Ventas por moneda">
+    @for (cur of currencies; track cur) {
+      <section class="total-card" [attr.aria-label]="'Ventas en ' + cur">
+        <h3 class="total-currency">{{ cur }}</h3>
+
+        <div class="total-cell">
+          <span class="total-label">Minorista</span>
+          <span class="total-value">{{ money(report().sales[cur].retail, cur) }}</span>
+        </div>
+
+        <div class="total-cell">
+          <span class="total-label">Mayorista normal</span>
+          <span class="total-value">{{ money(report().sales[cur].wholesaleNormal, cur) }}</span>
+        </div>
+
+        <div class="total-cell">
+          <span class="total-label">Importación</span>
+          <span class="total-value">{{ money(report().sales[cur].import, cur) }}</span>
+        </div>
+
+        <div class="total-cell total-net">
+          <span class="total-label">Total</span>
+          <span class="total-value">{{ money(report().sales[cur].total, cur) }}</span>
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="totals" role="group" aria-label="Comisiones por moneda">
+    @for (cur of currencies; track cur) {
+      <section class="total-card" [attr.aria-label]="'Comisiones en ' + cur">
+        <h3 class="total-currency">Comisiones · {{ cur }}</h3>
+
+        <div class="total-cell">
+          <span class="total-label">Cobradas</span>
+          <span class="total-value">{{ money(report().commissions[cur].settled, cur) }}</span>
+        </div>
+
+        <div class="total-cell">
+          <span class="total-label">Pendientes</span>
+          <span class="total-value total-pending">
+            {{ money(report().commissions[cur].pending, cur) }}
+          </span>
+        </div>
+
+        <div class="total-cell">
+          <span class="total-label">Cobradas por origen</span>
+          <span class="total-origin">
+            @for (source of sources; track source) {
+              <span class="origin-line">
+                {{ sourceLabel(source) }}:
+                {{ money(report().commissions[cur].bySource[source], cur) }}
+              </span>
+            }
+          </span>
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="counts" role="group" aria-label="Conteo de negocios del período">
+    <div class="count-card">
+      <span class="count-label">Pedidos minoristas</span>
+      <span class="count-value">{{ report().counts.retailOrders }}</span>
+    </div>
+    <div class="count-card">
+      <span class="count-label">Ventas mayoristas</span>
+      <span class="count-value">{{ report().counts.wholesaleOrders }}</span>
+    </div>
+    <div class="count-card">
+      <span class="count-label">Reservas de importación</span>
+      <span class="count-value">{{ report().counts.importReservations }}</span>
+    </div>
+    <div class="count-card">
+      <span class="count-label">Reportes de estafa</span>
+      <span class="count-value">{{ report().counts.scamReports }}</span>
+    </div>
+  </div>
+
+  <h2 class="section-title">Gráficos</h2>
+  <div class="charts">
+    <section class="chart-card" aria-label="Ventas por día">
+      <h3 class="chart-title">Ventas por día</h3>
+      <div class="chart-box">
+        <canvas baseChart [type]="salesChart().type!" [data]="salesChart().data" [options]="salesChart().options"></canvas>
+      </div>
+    </section>
+
+    <section class="chart-card" aria-label="Pedidos y ventas por tipo">
+      <h3 class="chart-title">Pedidos y ventas por tipo</h3>
+      <div class="chart-box">
+        <canvas baseChart [type]="typeChart().type!" [data]="typeChart().data" [options]="typeChart().options"></canvas>
+      </div>
+    </section>
+
+    <section class="chart-card" aria-label="Mayorista por moneda">
+      <h3 class="chart-title">Mayorista: normal e importación</h3>
+      <div class="chart-box">
+        <canvas baseChart [type]="wholesaleChart().type!" [data]="wholesaleChart().data" [options]="wholesaleChart().options"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <h2 class="section-title">Reportes de estafa del período</h2>
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Reportes de estafa del período">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Teléfonos</th>
+          <th>Reportado por</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of report().scams; track s.id) {
+          <tr>
+            <td>{{ s.name }}</td>
+            <td>{{ phoneList(s) }}</td>
+            <td>{{ reportedBy(s) }}</td>
+            <td>{{ reportedDate(s) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="scamColumns.length">
+              No hay reportes de estafa en el período.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

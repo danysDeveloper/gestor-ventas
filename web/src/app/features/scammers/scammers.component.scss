@@ -4,3 +4,17 @@
   display: block;
   white-space: nowrap;
 }
+
+.details-col {
+  width: 16rem;
+  max-width: 16rem;
+}
+
+/* Una sola línea con puntos suspensivos; el texto completo se ve en el hint (title). */
+.details-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: help;
+}

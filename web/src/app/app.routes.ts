@@ -12,6 +12,7 @@ import { OrderDetailComponent } from './features/orders/order-detail.component';
 import { CommissionsComponent } from './features/commissions/commissions.component';
 // import { ExpensesComponent } from './features/expenses/expenses.component';
 import { FinanceComponent } from './features/finance/finance.component';
+import { ReportsComponent } from './features/reports/reports.component';
 import { WholesaleComponent } from './features/wholesale/wholesale.component';
 import { WholesaleOrderDetailComponent } from './features/wholesale/sales/wholesale-order-detail.component';
 import { ImportReservationDetailComponent } from './features/wholesale/imports/import-reservation-detail.component';
@@ -24,7 +25,7 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'products' },
+      { path: '', pathMatch: 'full', redirectTo: 'reports' },
       {
         path: 'products',
         component: ProductsComponent,
@@ -91,11 +92,16 @@ export const routes: Routes = [
       //   title: 'Gastos — Gestor de Ventas',
       // },
       {
+        path: 'reports',
+        component: ReportsComponent,
+        title: 'Dashboard — Gestor de Ventas',
+      },
+      {
         path: 'finance',
         component: FinanceComponent,
         title: 'Finanzas — Gestor de Ventas',
       },
-      { path: '**', redirectTo: 'products' },
+      { path: '**', redirectTo: 'reports' },
     ],
   },
   { path: '**', redirectTo: '' },

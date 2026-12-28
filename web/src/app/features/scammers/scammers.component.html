@@ -37,6 +37,7 @@
           <th>Teléfonos</th>
           <th>Dirección</th>
           <th>Reportado por</th>
+          <th class="details-col">Detalles</th>
           <th>Fecha</th>
           <th class="actions-col"></th>
         </tr>
@@ -52,6 +53,13 @@
             </td>
             <td>{{ s.address ?? '—' }}</td>
             <td>{{ s.reportedBy ?? '—' }}</td>
+            <td class="details-col details-cell">
+              @if (s.details) {
+                <span class="details-text" [title]="s.details">{{ s.details }}</span>
+              } @else {
+                —
+              }
+            </td>
             <td>{{ formatDate(s.reportedAt) }}</td>
             <td class="actions-col">
               <button

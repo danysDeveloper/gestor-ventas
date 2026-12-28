@@ -102,6 +102,32 @@ describe('ScammersComponent', () => {
     expect(second).toContain('20/12/2026');
   });
 
+  it('muestra Detalles después de Reportado por, con el texto completo solo en el hint', async () => {
+    fixture.detectChanges();
+    await flush();
+    fixture.detectChanges();
+
+    const headers = Array.from(el().querySelectorAll('thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
+    expect(headers).toEqual([
+      'Nombre / Alias',
+      'Teléfonos',
+      'Dirección',
+      'Reportado por',
+      'Detalles',
+      'Fecha',
+      '',
+    ]);
+
+    const details = rows()[0].querySelector('.details-text') as HTMLElement;
+    expect(details.textContent).toBe('No pagó la mercancía');
+    expect(details.getAttribute('title')).toBe('No pagó la mercancía');
+
+    // Sin detalles no hay hint: se muestra el guion.
+    expect(rows()[1].querySelector('.details-text')).toBeNull();
+  });
+
   it('el buscador filtra en vivo por nombre y por teléfono', async () => {
     fixture.detectChanges();
     await flush();

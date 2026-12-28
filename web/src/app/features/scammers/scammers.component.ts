@@ -34,7 +34,7 @@ export class ScammersComponent implements OnInit {
   readonly scammers = signal<Scammer[]>([]);
   readonly query = signal('');
 
-  readonly displayedColumns = ['name', 'phones', 'address', 'reportedBy', 'reportedAt', 'actions'];
+  readonly displayedColumns = ['name', 'phones', 'address', 'reportedBy', 'details', 'reportedAt', 'actions'];
   readonly filtered = computed(() =>
     this.scammers().filter((s) => matchesScammerQuery(s, this.query())),
   );

@@ -68,4 +68,22 @@ describe('ShellComponent', () => {
     expect(link, 'falta el enlace Estafadores en el sidebar').toBeTruthy();
     expect(link!.querySelector('svg[data-p-icon="shield"]')?.children.length).toBeGreaterThan(0);
   });
+
+  it('incluye Dashboard (/reports) primero con icono chart-bar', () => {
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+
+    const items = fixture.componentInstance.navItems;
+    const nav = items.find((n) => n.path === '/reports');
+    expect(nav?.label).toBe('Dashboard');
+    expect(nav?.icon).toBe('chart-bar');
+    expect(items.findIndex((n) => n.path === '/reports')).toBe(0);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.shell-sidenav nav.shell-nav a'));
+    expect(links[0]?.textContent?.trim()).toBe('Dashboard');
+    const link = links.find((l) => l.textContent?.trim() === 'Dashboard');
+    expect(link, 'falta el enlace Dashboard en el sidebar').toBeTruthy();
+    expect(link!.querySelector('svg[data-p-icon="chart-bar"]')?.children.length).toBeGreaterThan(0);
+  });
 });

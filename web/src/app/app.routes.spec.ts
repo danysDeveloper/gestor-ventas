@@ -4,6 +4,15 @@ import { WholesaleOrderDetailComponent } from './features/wholesale/sales/wholes
 import { ImportReservationDetailComponent } from './features/wholesale/imports/import-reservation-detail.component';
 
 describe('app.routes', () => {
+  it('redirige la raíz a reports (Dashboard) y titula la ruta como Dashboard', () => {
+    const shell = routes.find((r) => r.path === '');
+    const root = shell!.children!.find((child) => child.path === '');
+    expect(root!.redirectTo).toBe('reports');
+
+    const reports = shell!.children!.find((child) => child.path === 'reports');
+    expect(reports!.title).toBe('Dashboard — Gestor de Ventas');
+  });
+
   it('registra la ruta hija wholesale con el título Productos mayoristas', () => {
     const shell = routes.find((r) => r.path === '');
     expect(shell?.children).toBeDefined();
