@@ -61,12 +61,47 @@
             <td class="num-col">{{ priceText(p) }}</td>
             <td class="num-col">{{ commissionText(p) }}</td>
             <td>
-              <span class="chip" [ngClass]="'status-' + p.status">
-                {{ statusLabel(p.status) }}
-              </span>
+              <label class="visually-hidden" [attr.for]="'product-status-' + p.id">
+                Cambiar estado de {{ p.name }}
+              </label>
+              <select
+                class="chip status-select"
+                [ngClass]="'status-' + p.status"
+                [id]="'product-status-' + p.id"
+                [name]="'product-status-' + p.id"
+                [value]="p.status"
+                [disabled]="savingStatusId() !== null"
+                title="Cambiar estado"
+                (change)="changeStatus(p, $event)"
+              >
+                @for (status of statusOptions; track status.value) {
+                  <option [value]="status.value" [selected]="status.value === p.status">
+                    {{ status.label }}
+                  </option>
+                }
+              </select>
             </td>
             <td>{{ supplierName(p.supplierId) ?? '—' }}</td>
             <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="openPublication(p)"
+                title="Copiar publicación"
+                [attr.aria-label]="'Copiar publicación de ' + p.name"
+              >
+                <svg data-p-icon="copy" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="downloadImages(p)"
+                [disabled]="downloadingId() !== null"
+                title="Descargar imágenes"
+                [attr.aria-label]="'Descargar imágenes de ' + p.name"
+              >
+                <svg data-p-icon="download" aria-hidden="true"></svg>
+              </button>
               <a
                 class="btn btn-text btn-icon btn-sm"
                 [routerLink]="['/products', p.id]"

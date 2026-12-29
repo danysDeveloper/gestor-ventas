@@ -82,6 +82,15 @@ export class ProductService {
     return mapProduct(product, data.channelIds);
   }
 
+  /** Actualiza solo el estado del producto activo. */
+  async updateStatus(id: string, status: Product['status']): Promise<void> {
+    const { error } = await this.table()
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('deleted_at', null);
+    if (error) throw error;
+  }
+
   /** Soft delete: marca deleted_at y limpia product_channels. */
   async remove(id: string): Promise<void> {
     const { error } = await this.table()
@@ -167,6 +176,14 @@ export class ProductService {
     if (storageError) {
       console.warn('No se pudieron eliminar objetos de storage:', storageError);
     }
+  }
+
+  /** Descarga el contenido binario de una imagen del bucket privado. */
+  async imageBlob(path: string): Promise<Blob> {
+    const { data, error } = await supabase.storage.from(STORAGE_BUCKET).download(path);
+    if (error) throw error;
+    if (!data) throw new Error(`No se pudo descargar la imagen: ${path}`);
+    return data;
   }
 
   /** URLs firmadas (temporal) para las imágenes de un producto. */

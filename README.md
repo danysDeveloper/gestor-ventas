@@ -43,7 +43,14 @@ librerías de componentes (sin PrimeNG, Angular Material ni CDK).
   nombre, descripción, precio público, proveedor, costo, stock,
   comisión (porcentaje o monto fijo), estado (Borrador / Publicado / Pausado), canales de venta y hasta
   6 imágenes en un bucket privado con signed URLs. Búsqueda por SKU, nombre, descripción o proveedor y
-  vista de detalle con galería.
+  vista de detalle con galería. La tabla se ordena por fecha de creación, con el producto más reciente
+  primero. En la columna **Estado**, el chip es un selector nativo que permite cambiar entre Borrador
+  (rojo), Publicado (verde) y Pausado (azul) directamente desde la tabla, con toast de confirmación y
+  reversión automática si falla el guardado. En la columna de acciones de la tabla, cada producto ofrece dos botones:
+  **copiar publicación** (abre el diálogo «Anuncio para Revolico» con título, precio en USD y
+  descripción de solo lectura, y un botón para copiar cada campo al portapapeles) y **descargar
+  imágenes** (baja cada imagen como archivo individual `SKU-1.jpg`, `SKU-2.jpg`…; avisa con un toast si
+  no hay imágenes). El diálogo no genera texto adicional: los campos salen tal cual del producto.
 - **Proveedores** — CRUD con datos de contacto, notas y búsqueda.
 - **Canales de venta** — CRUD con notas y estado activo/inactivo; búsqueda.
 - **Clientes** — CRUD con teléfono, email, dirección, notas y elegibilidad de importación (**MIPYME**,
@@ -317,13 +324,14 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **49 archivos de spec / 363 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+- **55 archivos de spec / 401 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
   moneda, estados de pedido, finanzas por moneda, reportes, mayoristas, importaciones, estafadores,
-  modelos, errores de BD), servicios con Supabase mockeado, diálogos, primitivas de UI y helpers de
-  SweetAlert2 (confirmación/toast/alerta de estafadores).
-- `npx ng test --watch=false` → **363 passed** (49 archivos).
-- `npx ng build` → build de producción correcto: `main` ~**1.23 MB** (≈273 kB de transferencia
-  estimada), CSS ~**18.7 kB** (~4.4 kB de transferencia) y ~**1.25 MB** iniciales (≈277 kB de
+  anuncios de producto, modelos, errores de BD), servicios con Supabase mockeado, diálogos, primitivas
+  de UI (portapapeles, descarga de blobs) y helpers de SweetAlert2 (confirmación/toast/alerta de
+  estafadores).
+- `npx ng test --watch=false` → **401 passed** (55 archivos).
+- `npx ng build` → build de producción correcto: `main` ~**1.24 MB** (≈275 kB de transferencia
+  estimada), CSS ~**19.9 kB** (~4.6 kB de transferencia) y ~**1.26 MB** iniciales (≈280 kB de
   transferencia estimada). El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
 - No hay tests end-to-end ni pipeline de CI en el repositorio; la verificación visual se realizó con
@@ -373,7 +381,7 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (363/363 tests y build de producción correcto). La pantalla de
+- **Estado**: funcional y verificado (401/401 tests y build de producción correcto). La pantalla de
   Reportes no se revisó visualmente en un navegador; falta comprobarla con sesión iniciada.
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.

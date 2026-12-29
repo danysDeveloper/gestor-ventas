@@ -41,6 +41,9 @@
   --color-error: oklch(52% 0.19 27);
   --color-error-wash: oklch(94.5% 0.028 27);
   --color-success: oklch(50% 0.12 150);
+  --color-success-wash: oklch(94.5% 0.035 150);
+  --color-info: oklch(48% 0.12 250);
+  --color-info-wash: oklch(94.5% 0.03 250);
 
   /* Tipografía */
   --font-display: 'General Sans', ui-sans-serif, system-ui, sans-serif;
@@ -388,6 +391,11 @@
     color: var(--color-muted);
   }
 
+  .input[readonly] {
+    background: var(--color-paper-2);
+    color: var(--color-ink-2);
+  }
+
   .input.ng-invalid.ng-touched,
   .input.input-invalid {
     border-color: var(--color-error);
@@ -618,6 +626,11 @@
     color: var(--color-ink);
   }
 
+  .chip.status-published {
+    background: var(--color-success-wash);
+    color: var(--color-success);
+  }
+
   .chip.order-status-pending,
   .chip.commission-status-pending {
     background: var(--color-pending-wash);
@@ -630,17 +643,47 @@
     color: var(--color-paid);
   }
 
+  .chip.status-draft,
   .chip.order-status-cancelled,
   .chip.order-status-returned {
     background: var(--color-error-wash);
     color: var(--color-error);
   }
 
-  .chip.inactive-chip,
-  .chip.status-draft,
   .chip.status-paused {
+    background: var(--color-info-wash);
+    color: var(--color-info);
+  }
+
+  .chip.inactive-chip {
     background: var(--color-paper-2);
     color: var(--color-muted);
+  }
+
+  /* Chip de estado interactivo: un <select> nativo con aspecto de chip */
+  .chip.status-select {
+    appearance: none;
+    padding: 1px 24px 1px 7px;
+    border: 1px solid transparent;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23706758' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 12px 12px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-micro) var(--ease-out),
+      background-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
+  }
+
+  .chip.status-select:hover:not(:disabled) {
+    border-color: var(--color-control);
+  }
+
+  .chip.status-select:disabled {
+    cursor: default;
+    opacity: 0.65;
   }
 
   /* Enlaces y metadatos dentro de tablas */
