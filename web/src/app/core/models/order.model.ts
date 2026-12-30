@@ -76,6 +76,10 @@ export interface OrderInput {
   channelId?: string;
   notes?: string;
   items: OrderItemInput[];
+  /** Teléfono del proveedor para enviar el vale por WhatsApp (no se persiste). */
+  valePhone?: string;
+  /** Textos de vales listos para enviar por WhatsApp (no se persisten). */
+  valeMessages?: string[];
 }
 
 /** Fila cruda de `orders` (snake_case, nullables de Postgres). */

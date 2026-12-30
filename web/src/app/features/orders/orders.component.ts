@@ -7,6 +7,7 @@ import { Plus } from '@primeicons/angular/plus';
 import type { Channel } from '../../core/models/channel.model';
 import type { Order, OrderInput, OrderStatus } from '../../core/models/order.model';
 import { ORDER_STATUS_LABELS } from '../../core/order-state';
+import { buildValesWhatsappUrl } from '../../core/vale';
 import { ModalService } from '../../shared/ui/modal';
 import { showToast } from '../../shared/ui/swal';
 import { ChannelsService } from '../catalog/channels.service';
@@ -85,11 +86,20 @@ export class OrdersComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
+      const waUrl =
+        input.valePhone && input.valeMessages?.length
+          ? buildValesWhatsappUrl(input.valePhone, input.valeMessages)
+          : null;
+      // La pestaña se abre dentro del clic (antes del await) para que el navegador no la bloquee.
+      const waWindow = waUrl ? window.open('about:blank', '_blank') : null;
+      if (waWindow) waWindow.opener = null;
       try {
         const order = await this.orderService.create(input);
         showToast('success', 'Pedido creado', 3000);
+        if (waWindow && waUrl) waWindow.location.href = waUrl;
         await this.router.navigate(['/orders', order.id]);
       } catch {
+        waWindow?.close();
         showToast('error', 'No se pudo crear el pedido', 4000);
       }
     });

@@ -51,13 +51,24 @@ librerías de componentes (sin PrimeNG, Angular Material ni CDK).
   descripción de solo lectura, y un botón para copiar cada campo al portapapeles) y **descargar
   imágenes** (baja cada imagen como archivo individual `SKU-1.jpg`, `SKU-2.jpg`…; avisa con un toast si
   no hay imágenes). El diálogo no genera texto adicional: los campos salen tal cual del producto.
-- **Proveedores** — CRUD con datos de contacto, notas y búsqueda.
+- **Proveedores** — CRUD con datos de contacto, notas y búsqueda. Cada proveedor guarda sus
+  **vales de WhatsApp**: uno o varios vales, cada uno con un título (p. ej. Recogida, Entrega) y
+  una plantilla de texto con variables (`{{cliente_nombre}}`, `{{producto}}`, `{{total}}`…).
 - **Canales de venta** — CRUD con notas y estado activo/inactivo; búsqueda.
 - **Clientes** — CRUD con teléfono, email, dirección, notas y elegibilidad de importación (**MIPYME**,
   **permiso de importación** y nº opcional); búsqueda.
 - **Pedidos** — alta con cliente (de la lista o nombre libre con teléfono opcional guardado), canal,
-  notas e ítems (producto, cantidad, precio unitario y comisión calculada por línea), con subtotal,
-  comisión total y total. Listado filtrable por estado y detalle con máquina de estados:
+  notas e ítems. Selector múltiple de productos en el formulario (selector de proveedor, buscador y
+  checkboxes; el selector de proveedor limita la lista a los productos de ese proveedor): al marcar
+  un producto se agrega como ítem con cantidad y precio unitario editables y comisión calculada por
+  línea (no se duplican productos ya agregados), con subtotal,
+  comisión total y total. Botón **Cargar vale**: abre un diálogo con el texto de la plantilla del
+  proveedor ya rellenado con las variables automáticas del pedido (cliente, producto, precios,
+  comisión, total) en un textarea grande y editable, con checkboxes si el proveedor tiene varios
+  vales; al crear el pedido se abre WhatsApp (`wa.me`) con el teléfono del proveedor y el texto listo
+  para enviar (sin enviar vales vacíos). Los datos escritos en el vale no se guardan en la base de
+  datos.
+  Listado filtrable por estado y detalle con máquina de estados:
   `Pendiente → Enviado a proveedor → Enviado → Entregado`, con cancelación y devolución sujetas a
   reglas (`cancelled` y `returned` son terminales).
 - **Productos mayoristas** — sección propia con tres pestañas:
@@ -151,7 +162,8 @@ gestor-ventas/
 │   ├── 0002_grants.sql        # Grants explícitos de la Data API para authenticated
 │   ├── 0003_auto_sku.sql      # Secuencia + trigger del SKU automático (PRO-0002)
 │   ├── 0004_wholesale.sql     # Clientes MIPYME, moneda en gastos, ofertas/ventas/importaciones y comisiones multi-origen
-│   └── 0005_scammers.sql      # Teléfono en pedidos y tabla scammers con índice GIN
+│   ├── 0005_scammers.sql      # Teléfono en pedidos y tabla scammers con índice GIN
+│   └── 0006_supplier_vales.sql # Vales de WhatsApp (plantillas) en proveedores
 └── web/                       # Aplicación Angular 22
     ├── public/_redirects      # Fallback SPA para Cloudflare Pages
     ├── .postcssrc.json        # Plugin @tailwindcss/postcss
@@ -225,15 +237,17 @@ npm ci
 2. Ejecuta en orden [`0001_init.sql`](supabase/migrations/0001_init.sql),
    [`0002_grants.sql`](supabase/migrations/0002_grants.sql),
    [`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql),
-   [`0004_wholesale.sql`](supabase/migrations/0004_wholesale.sql) y
-   [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) en el **SQL Editor** del proyecto.
+   [`0004_wholesale.sql`](supabase/migrations/0004_wholesale.sql),
+   [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) y
+   [`0006_supplier_vales.sql`](supabase/migrations/0006_supplier_vales.sql) en el **SQL Editor** del proyecto.
    `0001_init.sql` crea las tablas, triggers, índices, políticas RLS y el bucket privado
    `product-images`; `0002_grants.sql` concede los permisos explícitos a `authenticated` que Supabase
    exige desde 2026 para exponer tablas nuevas a la Data API (sin ellos, PostgREST devuelve `42501`);
    `0003_auto_sku.sql` crea la secuencia y el trigger que generan el SKU automático `PRO-0002`;
    `0004_wholesale.sql` añade la elegibilidad de importación en clientes, la moneda en gastos, las
-   tablas mayoristas y las comisiones multi-origen/multimoneda; y `0005_scammers.sql` añade
-   `orders.customer_phone` y la tabla `scammers` con su índice GIN.
+   tablas mayoristas y las comisiones multi-origen/multimoneda; `0005_scammers.sql` añade
+   `orders.customer_phone` y la tabla `scammers` con su índice GIN; y `0006_supplier_vales.sql`
+   añade la columna `vales` (jsonb) a `suppliers` para las plantillas de vales de WhatsApp.
 3. En **Authentication → Users**, crea el usuario con el que entrarás a la app (email + contraseña).
    La app está pensada para un único usuario: desactiva el registro público en
    **Authentication → Sign In / Providers → Email → «Allow new users to sign up»**.
@@ -269,12 +283,13 @@ El esquema está en las migraciones de [`supabase/migrations/`](supabase/migrati
 [`0002_grants.sql`](supabase/migrations/0002_grants.sql) (permisos explícitos de la Data API),
 [`0003_auto_sku.sql`](supabase/migrations/0003_auto_sku.sql) (SKU automático),
 [`0004_wholesale.sql`](supabase/migrations/0004_wholesale.sql) (mayoristas, importaciones, monedas y
-comisiones multi-origen) y [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) (estafadores y
-teléfono en pedidos).
+comisiones multi-origen), [`0005_scammers.sql`](supabase/migrations/0005_scammers.sql) (estafadores y
+teléfono en pedidos) y [`0006_supplier_vales.sql`](supabase/migrations/0006_supplier_vales.sql)
+(vales de WhatsApp en proveedores).
 
 | Tabla | Propósito |
 |---|---|
-| `suppliers` | Proveedores (contacto, notas, soft delete) |
+| `suppliers` | Proveedores (contacto, notas, vales de WhatsApp en `vales` jsonb, soft delete) |
 | `products` | Catálogo: SKU único automático (`PRO-0002`), precio, costo, stock, comisión (`percent`/`fixed`), estado, imágenes y soft delete |
 | `channels` | Canales de venta (activo/inactivo, soft delete) |
 | `product_channels` | Relación N:M entre productos y canales |
@@ -324,14 +339,14 @@ Todos se ejecutan dentro de `web/`:
 
 ## Tests y calidad
 
-- **55 archivos de spec / 401 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
+- **58 archivos de spec / 438 tests** con Vitest 5 + jsdom: lógica de dominio pura (comisiones,
   moneda, estados de pedido, finanzas por moneda, reportes, mayoristas, importaciones, estafadores,
-  anuncios de producto, modelos, errores de BD), servicios con Supabase mockeado, diálogos, primitivas
-  de UI (portapapeles, descarga de blobs) y helpers de SweetAlert2 (confirmación/toast/alerta de
-  estafadores).
-- `npx ng test --watch=false` → **401 passed** (55 archivos).
-- `npx ng build` → build de producción correcto: `main` ~**1.24 MB** (≈275 kB de transferencia
-  estimada), CSS ~**19.9 kB** (~4.6 kB de transferencia) y ~**1.26 MB** iniciales (≈280 kB de
+  vales de proveedor, anuncios de producto, modelos, errores de BD), servicios con Supabase mockeado,
+  diálogos, primitivas de UI (portapapeles, descarga de blobs) y helpers de SweetAlert2
+  (confirmación/toast/alerta de estafadores).
+- `npx ng test --watch=false` → **438 passed** (58 archivos).
+- `npx ng build` → build de producción correcto: `main` ~**1.26 MB** (≈279 kB de transferencia
+  estimada), CSS ~**19.9 kB** (~4.6 kB de transferencia) y ~**1.28 MB** iniciales (≈284 kB de
   transferencia estimada). El presupuesto de error (1.50 MB) se cumple; queda un aviso porque se
   supera el presupuesto de aviso de 500 kB.
 - No hay tests end-to-end ni pipeline de CI en el repositorio; la verificación visual se realizó con
@@ -381,8 +396,9 @@ Wrangler CLI) está en [`docs/deploy.md`](docs/deploy.md).
 
 ## Estado y limitaciones
 
-- **Estado**: funcional y verificado (401/401 tests y build de producción correcto). La pantalla de
-  Reportes no se revisó visualmente en un navegador; falta comprobarla con sesión iniciada.
+- **Estado**: funcional y verificado (445/445 tests y build de producción correcto). La pantalla de
+  Reportes no se revisó visualmente en un navegador; falta comprobarla con sesión iniciada. Los
+  vales de proveedor y el envío por WhatsApp no se revisaron visualmente en un navegador.
 - Aplicación de **usuario único**: no hay multi-tenant, roles ni permisos por usuario; RLS confía en
   cualquier usuario autenticado.
 - La liquidación de comisiones es **manual** (no se integra con pasarelas de pago).

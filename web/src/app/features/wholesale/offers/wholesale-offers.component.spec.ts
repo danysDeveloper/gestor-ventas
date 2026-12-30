@@ -20,6 +20,7 @@ vi.mock('sweetalert2/dist/sweetalert2.esm.all.js', () => ({
 const aSupplier = (over: Partial<Supplier> = {}): Supplier => ({
   id: 'sup-1',
   name: 'Proveedor 1',
+  vales: [],
   createdAt: 't',
   updatedAt: 't',
   ...over,

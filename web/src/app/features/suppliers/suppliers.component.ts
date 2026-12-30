@@ -64,7 +64,7 @@ export class SuppliersComponent implements OnInit {
     const ref = this.modal.open<Supplier | null, SupplierInput>(SupplierFormDialogComponent, {
       data: supplier,
       header: supplier ? 'Editar proveedor' : 'Nuevo proveedor',
-      width: '480px',
+      width: '560px',
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;

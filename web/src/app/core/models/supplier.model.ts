@@ -2,6 +2,8 @@
  * Modelo de proveedor y mapeo puro snake_case (Postgres) ↔ camelCase (app).
  */
 
+import { normalizeSupplierVales, type SupplierVale } from '../vale';
+
 export interface Supplier {
   id: string;
   name: string;
@@ -9,6 +11,8 @@ export interface Supplier {
   phone?: string;
   email?: string;
   notes?: string;
+  /** Plantillas de vales para WhatsApp (título + texto con variables). */
+  vales: SupplierVale[];
   createdAt: string;
   updatedAt: string;
 }
@@ -20,6 +24,7 @@ export interface SupplierInput {
   phone?: string;
   email?: string;
   notes?: string;
+  vales?: SupplierVale[];
 }
 
 /** Fila cruda de la tabla `suppliers` (snake_case, nullables de Postgres). */
@@ -30,6 +35,8 @@ export interface SupplierRow {
   phone: string | null;
   email: string | null;
   notes: string | null;
+  /** Columna añadida en `0006_supplier_vales.sql`; ausente hasta aplicar la migración. */
+  vales?: SupplierVale[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -53,6 +60,7 @@ export function mapSupplier(row: SupplierRow): Supplier {
     phone: EMPTY_TO_UNDEFINED(row.phone),
     email: EMPTY_TO_UNDEFINED(row.email),
     notes: EMPTY_TO_UNDEFINED(row.notes),
+    vales: normalizeSupplierVales(row.vales),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -66,5 +74,6 @@ export function toSupplierRow(input: SupplierInput): SupplierWriteRow {
     phone: input.phone ?? null,
     email: input.email ?? null,
     notes: input.notes ?? null,
+    vales: normalizeSupplierVales(input.vales ?? []),
   };
 }
