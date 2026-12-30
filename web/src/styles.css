@@ -128,6 +128,19 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Con el shell dentro, la ventana no hace scroll: solo .content lo hace.
+   * Evita el segundo scrollbar que arrastraba toda la web. */
+  html:has(app-shell),
+  body:has(app-shell) {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  app-shell {
+    display: block;
+    height: 100%;
+  }
+
   ::selection {
     background: color-mix(in oklab, var(--color-accent) 24%, transparent);
     color: var(--color-ink);
