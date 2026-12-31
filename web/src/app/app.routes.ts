@@ -17,6 +17,8 @@ import { WholesaleComponent } from './features/wholesale/wholesale.component';
 import { WholesaleOrderDetailComponent } from './features/wholesale/sales/wholesale-order-detail.component';
 import { ImportReservationDetailComponent } from './features/wholesale/imports/import-reservation-detail.component';
 import { ScammersComponent } from './features/scammers/scammers.component';
+import { SettingsComponent } from './features/settings/settings.component';
+import { FollowUpsComponent } from './features/follow-ups/follow-ups.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -100,6 +102,16 @@ export const routes: Routes = [
         path: 'finance',
         component: FinanceComponent,
         title: 'Finanzas — Gestor de Ventas',
+      },
+      {
+        path: 'follow-ups',
+        component: FollowUpsComponent,
+        title: 'Seguimiento — Gestor de Ventas',
+      },
+      {
+        path: 'settings',
+        component: SettingsComponent,
+        title: 'Configuración — Gestor de Ventas',
       },
       { path: '**', redirectTo: 'reports' },
     ],

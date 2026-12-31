@@ -124,4 +124,47 @@ describe('showScammerAlert', () => {
 
     await expect(showScammerAlert([scammer()])).resolves.toBe(false);
   });
+
+  it('pasa el contenedor a la capa superior al abrirse (encima de un <dialog>)', async () => {
+    const container = document.createElement('div');
+    const showPopover = vi.fn();
+    (container as unknown as { showPopover: () => void }).showPopover = showPopover;
+    const popup = document.createElement('div');
+    container.appendChild(popup);
+    document.body.appendChild(container);
+
+    fireMock.mockImplementation(async (options: { didOpen?: (p: HTMLElement) => void }) => {
+      options.didOpen?.(popup);
+      return { isConfirmed: true };
+    });
+
+    await showScammerAlert([scammer()]);
+
+    expect(container.getAttribute('popover')).toBe('manual');
+    expect(showPopover).toHaveBeenCalledTimes(1);
+    container.remove();
+  });
+
+  it('mueve el contenedor dentro del diálogo abierto para que no quede inerte', async () => {
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.appendChild(dialog);
+    const container = document.createElement('div');
+    const popup = document.createElement('div');
+    container.appendChild(popup);
+    document.body.appendChild(container);
+    (container as unknown as { showPopover: () => void }).showPopover = vi.fn();
+
+    fireMock.mockImplementation(async (options: { didOpen?: (p: HTMLElement) => void }) => {
+      options.didOpen?.(popup);
+      return { isConfirmed: true };
+    });
+
+    await showScammerAlert([scammer()]);
+
+    expect(container.parentElement).toBe(dialog);
+    expect(dialog.contains(popup)).toBe(true);
+    container.remove();
+    dialog.remove();
+  });
 });

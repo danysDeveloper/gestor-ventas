@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../core/models/product.model';
@@ -8,6 +8,8 @@ import { ProductPublicationDialogComponent } from './product-publication-dialog.
 import { ProductService } from './product.service';
 import { ProductsComponent } from './products.component';
 import { SupplierService } from '../suppliers/supplier.service';
+import { FollowUpService } from '../follow-ups/follow-up.service';
+import type { FollowUp } from '../../core/follow-up';
 
 const { fireMock } = vi.hoisted(() => ({ fireMock: vi.fn() }));
 
@@ -44,6 +46,9 @@ describe('ProductsComponent', () => {
   let listMock: ReturnType<typeof vi.fn>;
   let imageBlobMock: ReturnType<typeof vi.fn>;
   let updateStatusMock: ReturnType<typeof vi.fn>;
+  let createMock: ReturnType<typeof vi.fn>;
+  let followUpListMock: ReturnType<typeof vi.fn>;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
   let openMock: ReturnType<typeof vi.fn>;
   let downloadNames: string[];
   let clickSpy: ReturnType<typeof vi.spyOn>;
@@ -61,9 +66,11 @@ describe('ProductsComponent', () => {
             imageEntriesForPaths: vi.fn().mockResolvedValue([]),
             imageBlob: imageBlobMock,
             updateStatus: updateStatusMock,
+            create: createMock,
           },
         },
         { provide: SupplierService, useValue: { list: vi.fn().mockResolvedValue([]) } },
+        { provide: FollowUpService, useValue: { list: followUpListMock } },
         { provide: ModalService, useValue: { open: openMock } },
       ],
     }).compileComponents();
@@ -96,6 +103,9 @@ describe('ProductsComponent', () => {
     listMock = vi.fn().mockResolvedValue([product]);
     imageBlobMock = vi.fn().mockResolvedValue(new Blob(['img'], { type: 'image/jpeg' }));
     updateStatusMock = vi.fn().mockResolvedValue(undefined);
+    createMock = vi.fn().mockResolvedValue({ ...product, id: 'p-new', name: 'Nano Loco AC' });
+    followUpListMock = vi.fn().mockResolvedValue([]);
+    navigateSpy = vi.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
     openMock = vi.fn(() => ({ onClose: () => of(undefined) }));
     Object.defineProperty(URL, 'createObjectURL', {
       value: vi.fn(() => 'blob:mock-url'),
@@ -116,6 +126,7 @@ describe('ProductsComponent', () => {
 
   afterEach(() => {
     clickSpy.mockRestore();
+    navigateSpy.mockRestore();
     if (originalCreate) Object.defineProperty(URL, 'createObjectURL', originalCreate);
     else Reflect.deleteProperty(URL, 'createObjectURL');
     if (originalRevoke) Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
@@ -342,6 +353,147 @@ describe('ProductsComponent', () => {
         title: 'No se pudo actualizar el estado',
       }),
     );
+  });
+
+  const encargo = (over: Partial<FollowUp> = {}): FollowUp => ({
+    id: 'f-enc-1',
+    customerName: 'María López',
+    phone: '+53 5555-1234',
+    kind: 'encargo',
+    subject: 'Nano',
+    status: 'pendiente',
+    createdAt: '2026-12-30T10:00:00Z',
+    updatedAt: '2026-12-30T10:00:00Z',
+    ...over,
+  });
+
+  const createProduct = async (): Promise<void> => {
+    await create();
+    openMock.mockReturnValue({
+      onClose: of({
+        input: { name: 'Nano Loco AC', price: 10, commissionType: 'percent', commissionValue: 10 },
+        newFiles: [],
+        removedImagePaths: [],
+      }),
+    });
+    (el().querySelector('.page-header button') as HTMLButtonElement).click();
+    await flush();
+    await flush();
+    fixture.detectChanges();
+  };
+
+  it('al crear un producto avisa de los encargos que coinciden y abre Seguimiento filtrado', async () => {
+    fireMock.mockResolvedValue({ isConfirmed: true });
+    followUpListMock.mockResolvedValue([
+      encargo(),
+      encargo({ id: 'f-2', kind: 'postventa', customerName: 'Pedro' }),
+      encargo({ id: 'f-3', subject: 'Nano', status: 'resuelto' }),
+      encargo({ id: 'f-4', subject: 'Batería' }),
+    ]);
+
+    await createProduct();
+
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(fireMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Hay encargos para este producto',
+        confirmButtonText: 'Ir a seguimiento',
+        cancelButtonText: 'Cancelar',
+        html: expect.stringContaining('María López'),
+      }),
+    );
+    expect(fireMock).toHaveBeenCalledWith(
+      expect.objectContaining({ html: expect.not.stringContaining('Pedro') }),
+    );
+    expect(navigateSpy).toHaveBeenCalledWith(['/follow-ups'], {
+      queryParams: { ids: 'f-enc-1' },
+    });
+  });
+
+  it('con Cancelar no navega a Seguimiento', async () => {
+    fireMock.mockResolvedValue({ isConfirmed: false });
+    followUpListMock.mockResolvedValue([encargo()]);
+
+    await createProduct();
+
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('no muestra aviso si no hay encargos coincidentes o falla la carga', async () => {
+    fireMock.mockResolvedValue({ isConfirmed: true });
+    followUpListMock.mockResolvedValue([encargo({ subject: 'Batería' })]);
+
+    await createProduct();
+
+    expect(fireMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Hay encargos para este producto' }),
+    );
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('si falla la carga de encargos el producto se crea sin aviso ni error extra', async () => {
+    fireMock.mockResolvedValue({ isConfirmed: true });
+    followUpListMock.mockRejectedValueOnce(new Error('sin red'));
+
+    await createProduct();
+
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(fireMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ icon: 'error' }),
+    );
+  });
+
+  const visibleNames = (): (string | undefined)[] =>
+    Array.from(el().querySelectorAll('tbody tr td:nth-child(3) .product-link')).map(
+      (link) => link.textContent?.trim(),
+    );
+
+  it('el buscador encuentra productos en cualquier estado y sin distinguir acentos', async () => {
+    await create([
+      { ...product, id: 'p-draft', name: 'Nano Borrador', status: 'draft', createdAt: '2026-03-01T00:00:00Z' },
+      { ...product, id: 'p-paused', name: 'Batería Pausada', status: 'paused', createdAt: '2026-02-01T00:00:00Z' },
+      { ...product, id: 'p-pub', name: 'Nano Publicado', status: 'published', createdAt: '2026-01-01T00:00:00Z' },
+    ]);
+
+    const input = el().querySelector<HTMLInputElement>('#products-search')!;
+    input.value = 'nano';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(visibleNames()).toEqual(['Nano Borrador', 'Nano Publicado']);
+
+    input.value = 'bateria';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(visibleNames()).toEqual(['Batería Pausada']);
+  });
+
+  it('filtra productos por estado junto al buscador', async () => {
+    await create([
+      { ...product, id: 'p-draft', name: 'Borrador 1', status: 'draft' },
+      { ...product, id: 'p-paused', name: 'Pausado 1', status: 'paused' },
+      { ...product, id: 'p-pub', name: 'Publicado 1', status: 'published' },
+    ]);
+
+    const select = el().querySelector<HTMLSelectElement>('#products-status')!;
+    expect(select).toBeTruthy();
+    expect(Array.from(select.options).map((o) => [o.value, o.textContent?.trim()])).toEqual([
+      ['all', 'Todos los estados'],
+      ['draft', 'Borrador'],
+      ['published', 'Publicado'],
+      ['paused', 'Pausado'],
+    ]);
+    expect(visibleNames()).toHaveLength(3);
+
+    select.value = 'draft';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(visibleNames()).toEqual(['Borrador 1']);
+
+    select.value = 'all';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(visibleNames()).toHaveLength(3);
   });
 
   it('deshabilita el selector mientras guarda y evita cambios simultáneos', async () => {

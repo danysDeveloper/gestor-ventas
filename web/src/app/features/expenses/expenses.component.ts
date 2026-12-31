@@ -4,6 +4,7 @@ import { Pencil } from '@primeicons/angular/pencil';
 import { Plus } from '@primeicons/angular/plus';
 import { Trash } from '@primeicons/angular/trash';
 import type { Expense, ExpenseInput } from '../../core/models/expense.model';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ExpenseService } from './expense.service';
@@ -18,6 +19,7 @@ import { ExpenseFormDialogComponent } from './expense-form-dialog.component';
 export class ExpensesComponent implements OnInit {
   private readonly expenseService = inject(ExpenseService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -57,18 +59,20 @@ export class ExpensesComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
-      try {
-        if (expense) {
-          await this.expenseService.update(expense.id, input);
-          showToast('success', 'Gasto actualizado', 3000);
-        } else {
-          await this.expenseService.create(input);
-          showToast('success', 'Gasto creado', 3000);
+      await this.globalLoading.run(async () => {
+        try {
+          if (expense) {
+            await this.expenseService.update(expense.id, input);
+            showToast('success', 'Gasto actualizado', 3000);
+          } else {
+            await this.expenseService.create(input);
+            showToast('success', 'Gasto creado', 3000);
+          }
+          await this.load();
+        } catch {
+          showToast('error', 'No se pudo guardar el gasto', 4000);
         }
-        await this.load();
-      } catch {
-        showToast('error', 'No se pudo guardar el gasto', 4000);
-      }
+      });
     });
   }
 

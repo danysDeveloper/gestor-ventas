@@ -340,7 +340,7 @@ describe('OrderFormDialogComponent', () => {
     expect(input.customerPhone).toBe('+53 5555-1234');
   });
 
-  it('nombre libre sin teléfono: comprueba undefined y no envía customerPhone', async () => {
+  it('nombre libre sin teléfono: no consulta estafadores y no envía customerPhone', async () => {
     const c = await create();
     c.form.patchValue({
       customerId: '__free__',
@@ -352,12 +352,12 @@ describe('OrderFormDialogComponent', () => {
 
     await c.submit();
 
-    expect(confirmSpy).toHaveBeenCalledWith(undefined);
+    expect(confirmSpy).not.toHaveBeenCalled();
     const input = closeSpy.mock.calls[0][0] as OrderInput;
     expect(input.customerPhone).toBeUndefined();
   });
 
-  it('cliente de la lista sin teléfono: comprueba undefined', async () => {
+  it('cliente de la lista sin teléfono: no consulta estafadores', async () => {
     const c = await create();
     c.form.patchValue({ customerId: 'c2' });
     c.addProducts(['p1']);
@@ -365,7 +365,68 @@ describe('OrderFormDialogComponent', () => {
 
     await c.submit();
 
-    expect(confirmSpy).toHaveBeenCalledWith(undefined);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('al elegir un cliente de la lista comprueba su teléfono al momento', async () => {
+    const c = await create();
+    c.form.patchValue({ customerId: 'c1' });
+
+    expect(confirmSpy).toHaveBeenCalledWith('+53 5555-0000');
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('si cancela la alerta al elegir el cliente, revierte la selección', async () => {
+    const c = await create();
+    confirmSpy.mockResolvedValue(false);
+    c.form.patchValue({ customerId: 'c1' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(confirmSpy).toHaveBeenCalledWith('+53 5555-0000');
+    expect(c.form.controls['customerId'].value).toBe('');
+  });
+
+  it('al salir del teléfono del cliente libre comprueba y si cancela lo limpia', async () => {
+    const c = await create();
+    confirmSpy.mockResolvedValue(false);
+    c.form.patchValue({
+      customerId: '__free__',
+      customerName: 'Mostrador',
+      customerPhone: '5555 1234',
+    });
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '#order-customer-phone',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    input.dispatchEvent(new Event('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(confirmSpy).toHaveBeenCalledWith('5555 1234');
+    expect(c.form.controls['customerPhone'].value).toBe('');
+  });
+
+  it('al salir del teléfono del cliente libre con Continuar lo mantiene y no repite al crear', async () => {
+    const c = await create();
+    c.form.patchValue({
+      customerId: '__free__',
+      customerName: 'Mostrador',
+      customerPhone: '  +53 5555-1234  ',
+    });
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '#order-customer-phone',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy).toHaveBeenCalledWith('+53 5555-1234');
+    expect(c.form.controls['customerPhone'].value).toBe('  +53 5555-1234  ');
+
+    c.addProducts(['p1']);
+    await c.submit();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(closeSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -392,12 +453,15 @@ describe('OrderFormDialogComponent', () => {
 
   it('doble submit pendiente no duplica consulta ni cierre y deshabilita el botón', async () => {
     const c = await create();
-    c.form.patchValue({ customerId: 'c1' });
-    c.addProducts(['p1']);
-    const item = c.items.at(0);
-
     let resolveConfirm!: (value: boolean) => void;
     confirmSpy.mockReturnValue(new Promise<boolean>((resolve) => (resolveConfirm = resolve)));
+    c.form.patchValue({
+      customerId: '__free__',
+      customerName: 'Mostrador',
+      customerPhone: '+53 5555-1234',
+    });
+    c.addProducts(['p1']);
+    const item = c.items.at(0);
 
     const first = c.submit();
     const second = c.submit();

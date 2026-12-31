@@ -12,8 +12,9 @@ import { ModalService } from './modal';
 
 /**
  * Host único del modal nativo `<dialog>`: focus-trap, cierre con Esc y fondo
- * con `::backdrop` vienen del propio elemento. Vive en `app.html`; los
- * diálogos se abren con `ModalService` y aquí se renderizan.
+ * con `::backdrop` vienen del propio elemento. Un clic fuera del diálogo no lo
+ * cierra. Vive en `app.html`; los diálogos se abren con `ModalService` y aquí
+ * se renderizan.
  */
 @Component({
   selector: 'ui-modal-host',
@@ -25,7 +26,6 @@ import { ModalService } from './modal';
       class="ui-modal"
       [style.width]="state()?.width ?? '480px'"
       (close)="onDialogClosed()"
-      (click)="onBackdropClick($event, dialogEl)"
     >
       @if (state(); as s) {
         <header class="ui-modal-header">
@@ -106,10 +106,5 @@ export class UiModalHostComponent {
   /** El navegador cerró el dialog (Esc): sincroniza el estado sin resultado. */
   protected onDialogClosed(): void {
     this.modalService.dismiss();
-  }
-
-  /** Clic en el fondo: el target del evento es el propio `<dialog>`. */
-  protected onBackdropClick(event: MouseEvent, dialog: HTMLDialogElement): void {
-    if (event.target === dialog) this.modalService.dismiss();
   }
 }

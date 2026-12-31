@@ -1,0 +1,143 @@
+<div class="page-header">
+  <h1>Seguimiento</h1>
+  <button type="button" class="btn btn-primary" (click)="nuevoSeguimiento()">
+    <svg data-p-icon="plus" aria-hidden="true"></svg>
+    <span>Nuevo seguimiento</span>
+  </button>
+</div>
+
+@if (idsFilter().size > 0) {
+  <div class="encargos-banner">
+    <span>Mostrando solo los encargos que coinciden con el producto.</span>
+    <button type="button" class="btn btn-text btn-sm" (click)="clearIdsFilter()">Ver todos</button>
+  </div>
+}
+
+<div class="follow-filters">
+  <div class="status-filters" role="group" aria-label="Filtrar por estado">
+    @for (option of statusOptions; track option.key) {
+      <button
+        type="button"
+        class="chip filter-chip"
+        [class.active-chip]="statusFilter() === option.key"
+        [attr.aria-pressed]="statusFilter() === option.key"
+        (click)="statusFilter.set(option.key)"
+      >
+        {{ option.label }}
+      </button>
+    }
+  </div>
+
+  <label class="visually-hidden" for="follow-ups-search">Buscar</label>
+  <div class="field-icon search-field">
+    <input
+      class="input"
+      id="follow-ups-search"
+      type="text"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      placeholder="Cliente, teléfono, qué compró o qué busca"
+    />
+    <svg data-p-icon="search" aria-hidden="true"></svg>
+  </div>
+</div>
+
+@if (errorMessage(); as msg) {
+  <p class="error-message" role="alert">{{ msg }}</p>
+  <button type="button" class="btn btn-outline" (click)="cargar()">Reintentar</button>
+}
+
+@if (loading()) {
+  <div class="loading" role="status" aria-label="Cargando">
+    <span class="spinner"></span>
+  </div>
+} @else {
+  <div class="table-scroll card" tabindex="0" role="region" aria-label="Tabla de seguimientos">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Teléfono</th>
+          <th>Tipo</th>
+          <th>Qué compró / qué busca</th>
+          <th class="note-col">Nota</th>
+          <th>Estado</th>
+          <th>Próximo contacto</th>
+          <th class="actions-col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of filtered(); track f.id) {
+          <tr>
+            <td>{{ f.customerName }}</td>
+            <td>{{ f.phone ?? '—' }}</td>
+            <td>
+              <span class="chip kind-chip">{{ kindLabels[f.kind] }}</span>
+            </td>
+            <td>{{ f.subject ?? '—' }}</td>
+            <td class="note-col">
+              @if (f.note) {
+                <span class="note-text" [title]="f.note">{{ f.note }}</span>
+              } @else {
+                —
+              }
+            </td>
+            <td>
+              <label class="visually-hidden" [attr.for]="'follow-up-status-' + f.id">
+                Cambiar estado de {{ f.customerName }}
+              </label>
+              <select
+                class="chip status-select"
+                [ngClass]="'follow-status-' + f.status"
+                [id]="'follow-up-status-' + f.id"
+                [name]="'follow-up-status-' + f.id"
+                [value]="f.status"
+                [disabled]="savingStatusId() !== null"
+                title="Cambiar estado"
+                (change)="changeStatus(f, $event)"
+              >
+                @for (status of statuses; track status) {
+                  <option [value]="status" [selected]="status === f.status">
+                    {{ statusLabels[status] }}
+                  </option>
+                }
+              </select>
+            </td>
+            <td>
+              <span class="next-contact">{{ formatDate(f.nextContactDate) }}</span>
+              @if (isOverdue(f, today)) {
+                <span class="chip chip-overdue" title="La fecha de contacto ya pasó">Vencido</span>
+              }
+            </td>
+            <td class="actions-col">
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
+                (click)="editar(f)"
+                title="Editar"
+                aria-label="Editar seguimiento"
+              >
+                <svg data-p-icon="pencil" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger-text btn-icon btn-sm"
+                (click)="eliminar(f)"
+                title="Eliminar"
+                aria-label="Eliminar seguimiento"
+              >
+                <svg data-p-icon="trash" aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table-empty" [attr.colspan]="displayedColumns.length">
+              No hay seguimientos{{ query() || statusFilter() !== 'todos' || idsFilter().size > 0 ? ' que coincidan' : '' }}.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

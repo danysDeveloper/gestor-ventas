@@ -2,11 +2,20 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ArrowLeft } from '@primeicons/angular/arrow-left';
+import { CalendarClock } from '@primeicons/angular/calendar-clock';
 import { roundMoney } from '../../core/commission';
+import type { FollowUpInput } from '../../core/follow-up';
 import type { OrderStatus, OrderWithItems } from '../../core/models/order.model';
 import { ORDER_FLOW, ORDER_STATUS_LABELS, canTransition } from '../../core/order-state';
+import { LoadingService } from '../../shared/ui/loading';
+import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ChannelsService } from '../catalog/channels.service';
+import {
+  FollowUpFormDialogComponent,
+  type FollowUpFormData,
+} from '../follow-ups/follow-up-form-dialog.component';
+import { FollowUpService } from '../follow-ups/follow-up.service';
 import { OrderService } from './order.service';
 
 /**
@@ -18,7 +27,7 @@ import { OrderService } from './order.service';
  */
 @Component({
   selector: 'app-order-detail',
-  imports: [DatePipe, NgClass, RouterLink, ArrowLeft],
+  imports: [DatePipe, NgClass, RouterLink, ArrowLeft, CalendarClock],
   templateUrl: './order-detail.component.html',
   styleUrl: './order-detail.component.scss',
 })
@@ -26,6 +35,9 @@ export class OrderDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly orderService = inject(OrderService);
   private readonly channelsService = inject(ChannelsService);
+  private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
+  private readonly followUpService = inject(FollowUpService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -100,6 +112,41 @@ export class OrderDetailComponent implements OnInit {
 
   lineTotal(item: { unitPrice: number; quantity: number }): number {
     return roundMoney(item.unitPrice * item.quantity);
+  }
+
+  /**
+   * Abre un seguimiento nuevo de postventa precargado con el cliente, el
+   * teléfono y lo que compró en este pedido.
+   */
+  crearSeguimiento(): void {
+    const o = this.order();
+    if (!o) return;
+    const ref = this.modal.open<FollowUpFormData, FollowUpInput>(FollowUpFormDialogComponent, {
+      data: {
+        followUp: null,
+        prefill: {
+          customerId: o.customerId,
+          orderId: o.id,
+          customerName: o.customerName,
+          phone: o.customerPhone,
+          kind: 'postventa',
+          subject: o.items.map((item) => item.productName).join(', ') || undefined,
+        },
+      },
+      header: 'Nuevo seguimiento',
+      width: '560px',
+    });
+    ref.onClose.subscribe(async (input) => {
+      if (!input) return;
+      await this.globalLoading.run(async () => {
+        try {
+          await this.followUpService.create(input);
+          showToast('success', 'Seguimiento creado', 3000);
+        } catch {
+          showToast('error', 'No se pudo guardar el seguimiento', 4000);
+        }
+      });
+    });
   }
 
   async transition(to: OrderStatus): Promise<void> {

@@ -50,6 +50,15 @@
               <button
                 type="button"
                 class="btn btn-text btn-icon btn-sm"
+                (click)="seguimiento(c)"
+                title="Crear seguimiento"
+                [attr.aria-label]="'Crear seguimiento para ' + c.name"
+              >
+                <svg data-p-icon="calendar-clock" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="btn btn-text btn-icon btn-sm"
                 (click)="openEdit(c)"
                 title="Editar"
                 aria-label="Editar cliente"

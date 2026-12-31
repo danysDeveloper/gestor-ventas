@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/wholesale.model';
 import { formatMoney, type Currency } from '../../../core/money';
 import { formatIsoDate } from '../../../core/wholesale';
+import { LoadingService } from '../../../shared/ui/loading';
 import { ModalService } from '../../../shared/ui/modal';
 import { showToast } from '../../../shared/ui/swal';
 import { ImportReservationService } from '../import-reservation.service';
@@ -42,6 +43,7 @@ const STATUS_CHIP_CLASS: Record<ImportReservationStatus, string> = {
 export class ImportReservationsComponent implements OnInit {
   private readonly reservationService = inject(ImportReservationService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
   private readonly router = inject(Router);
 
   readonly loading = signal(true);
@@ -107,13 +109,15 @@ export class ImportReservationsComponent implements OnInit {
 
   /** Crea la reserva y navega al detalle; toast de error si falla. */
   async createFromInput(input: ImportReservationInput): Promise<void> {
-    try {
-      const reservation = await this.reservationService.create(input);
-      showToast('success', 'Reserva de importación creada', 3000);
-      await this.router.navigate(['/wholesale/imports', reservation.id]);
-    } catch {
-      showToast('error', 'No se pudo crear la reserva de importación', 4000);
-    }
+    await this.globalLoading.run(async () => {
+      try {
+        const reservation = await this.reservationService.create(input);
+        showToast('success', 'Reserva de importación creada', 3000);
+        await this.router.navigate(['/wholesale/imports', reservation.id]);
+      } catch {
+        showToast('error', 'No se pudo crear la reserva de importación', 4000);
+      }
+    });
   }
 
   statusLabel(status: ImportReservationStatus): string {

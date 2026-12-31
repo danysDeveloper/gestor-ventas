@@ -1,0 +1,68 @@
+/* Estilos de la lista de seguimientos (la tabla usa clases globales). */
+
+.encargos-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+}
+
+.follow-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.filter-chip {
+  border: 0;
+  cursor: pointer;
+}
+
+.follow-filters .search-field {
+  flex: 1 1 260px;
+  max-width: 420px;
+  margin-bottom: 0;
+}
+
+.note-col {
+  width: 14rem;
+  max-width: 14rem;
+}
+
+.note-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: help;
+}
+
+.kind-chip {
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+}
+
+.chip-overdue {
+  margin-left: var(--space-2xs);
+  background: var(--color-error-wash);
+  color: var(--color-error);
+}
+
+.next-contact {
+  white-space: nowrap;
+}

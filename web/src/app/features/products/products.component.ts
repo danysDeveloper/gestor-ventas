@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Copy } from '@primeicons/angular/copy';
 import { Download } from '@primeicons/angular/download';
 import { Eye } from '@primeicons/angular/eye';
@@ -20,8 +20,12 @@ import {
 import { publicationImageFileName } from '../../core/product-publication';
 import { isUniqueViolation } from '../../core/db-errors';
 import { downloadBlob } from '../../shared/ui/download';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
+import { findMatchingEncargos, type FollowUp } from '../../core/follow-up';
+import { FollowUpService } from '../follow-ups/follow-up.service';
+import { showEncargoAlert } from '../follow-ups/encargo-alert';
 import { ProductService } from './product.service';
 import { SupplierService } from '../suppliers/supplier.service';
 import { ProductFormDialogComponent } from './product-form-dialog.component';
@@ -29,6 +33,15 @@ import { ProductPublicationDialogComponent } from './product-publication-dialog.
 
 const isProductStatus = (value: string): value is ProductStatus =>
   PRODUCT_STATUSES.some((status) => status.value === value);
+
+type StatusFilter = 'all' | ProductStatus;
+
+/** Normaliza texto de búsqueda: minúsculas y sin acentos. */
+const normalizeSearch = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 @Component({
   selector: 'app-products',
@@ -40,6 +53,9 @@ export class ProductsComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly supplierService = inject(SupplierService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
+  private readonly router = inject(Router);
+  private readonly followUpService = inject(FollowUpService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -53,19 +69,25 @@ export class ProductsComponent implements OnInit {
   /** Producto cuyo estado se está guardando (null si no hay actualización activa). */
   readonly savingStatusId = signal<string | null>(null);
   readonly statusOptions = PRODUCT_STATUSES;
+  readonly statusFilterOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'all', label: 'Todos los estados' },
+    ...PRODUCT_STATUSES,
+  ];
+  readonly statusFilter = signal<StatusFilter>('all');
 
   readonly displayedColumns = ['thumb', 'sku', 'name', 'price', 'commission', 'status', 'supplier', 'actions'];
 
   readonly filtered = computed(() => {
-    const sorted = [...this.products()].sort(
-      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-    );
-    const q = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    const sorted = [...this.products()]
+      .filter((p) => status === 'all' || p.status === status)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    const q = normalizeSearch(this.search().trim());
     if (!q) return sorted;
     return sorted.filter((p) =>
       [p.sku, p.name, p.description, this.supplierName(p.supplierId)]
         .filter(Boolean)
-        .some((v) => v!.toLowerCase().includes(q)),
+        .some((v) => normalizeSearch(v!).includes(q)),
     );
   });
 
@@ -225,20 +247,45 @@ export class ProductsComponent implements OnInit {
     );
     ref.onClose.subscribe(async (result) => {
       if (!result) return;
-      try {
-        const saved = product
-          ? await this.productService.update(product.id, result.input)
-          : await this.productService.create(result.input);
-        await this.applyImageChanges(saved.id, result);
-        showToast('success', product ? 'Producto actualizado' : 'Producto creado', 3000);
-        await this.load();
-      } catch (e) {
-        const msg = isUniqueViolation(e)
-          ? 'El SKU ya existe. Usa uno diferente.'
-          : 'No se pudo guardar el producto';
-        showToast('error', msg, 5000);
-      }
+      let createdName: string | null = null;
+      await this.globalLoading.run(async () => {
+        try {
+          const saved = product
+            ? await this.productService.update(product.id, result.input)
+            : await this.productService.create(result.input);
+          await this.applyImageChanges(saved.id, result);
+          showToast('success', product ? 'Producto actualizado' : 'Producto creado', 3000);
+          await this.load();
+          if (!product) createdName = saved.name;
+        } catch (e) {
+          const msg = isUniqueViolation(e)
+            ? 'El SKU ya existe. Usa uno diferente.'
+            : 'No se pudo guardar el producto';
+          showToast('error', msg, 5000);
+        }
+      });
+      if (createdName) await this.notifyEncargos(createdName);
     });
+  }
+
+  /**
+   * Tras crear un producto, avisa si algún encargo activo busca ese producto
+   * y, si el usuario lo pide, abre Seguimiento filtrado por esos encargos.
+   */
+  private async notifyEncargos(productName: string): Promise<void> {
+    let matches: FollowUp[];
+    try {
+      matches = findMatchingEncargos(await this.followUpService.list(), productName);
+    } catch {
+      return;
+    }
+    if (matches.length === 0) return;
+    const go = await showEncargoAlert(matches, productName);
+    if (go) {
+      void this.router.navigate(['/follow-ups'], {
+        queryParams: { ids: matches.map((m) => m.id).join(',') },
+      });
+    }
   }
 
   /** Aplica remoción y subida de imágenes sobre el producto ya guardado. */

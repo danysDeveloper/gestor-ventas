@@ -9,6 +9,7 @@ import {
   type Scammer,
   type ScammerInput,
 } from '../../core/scammer';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ScammerFormDialogComponent } from './scammer-form-dialog.component';
@@ -28,6 +29,7 @@ import { ScammerService } from './scammer.service';
 export class ScammersComponent implements OnInit {
   private readonly scammerService = inject(ScammerService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -72,18 +74,20 @@ export class ScammersComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
-      try {
-        if (scammer) {
-          await this.scammerService.update(scammer.id, input);
-          showToast('success', 'Reporte actualizado', 3000);
-        } else {
-          await this.scammerService.create(input);
-          showToast('success', 'Reporte creado', 3000);
+      await this.globalLoading.run(async () => {
+        try {
+          if (scammer) {
+            await this.scammerService.update(scammer.id, input);
+            showToast('success', 'Reporte actualizado', 3000);
+          } else {
+            await this.scammerService.create(input);
+            showToast('success', 'Reporte creado', 3000);
+          }
+          await this.cargar();
+        } catch {
+          showToast('error', 'No se pudo guardar el reporte', 4000);
         }
-        await this.cargar();
-      } catch {
-        showToast('error', 'No se pudo guardar el reporte', 4000);
-      }
+      });
     });
   }
 

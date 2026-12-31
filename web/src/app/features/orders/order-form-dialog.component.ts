@@ -123,6 +123,7 @@ interface ValeDraft {
               formControlName="customerPhone"
               type="tel"
               autocomplete="off"
+              (blur)="onPhoneBlur()"
             />
           </div>
         </div>
@@ -633,6 +634,15 @@ export class OrderFormDialogComponent implements OnInit {
 
   protected readonly freeCustomer = FREE_CUSTOMER;
 
+  /** Último cliente elegido, para revertir si la alerta se cancela. */
+  private previousCustomerId = '';
+  /** Teléfono ya confirmado por el usuario (no se vuelve a preguntar). */
+  private confirmedPhone: string | null = null;
+  /** Comprobación en curso, para reutilizarla al pulsar «Crear pedido». */
+  private pendingPhone: string | null = null;
+  private pendingResult: Promise<boolean> | null = null;
+  private checkSeq = 0;
+
   readonly products = signal<Product[]>([]);
   readonly customers = signal<Customer[]>([]);
   readonly channels = signal<Channel[]>([]);
@@ -741,8 +751,70 @@ export class OrderFormDialogComponent implements OnInit {
       if (val === FREE_CUSTOMER) ctrl.setValidators(Validators.required);
       else ctrl.clearValidators();
       ctrl.updateValueAndValidity();
+
+      const prev = this.previousCustomerId;
+      this.previousCustomerId = val ?? '';
+      if (val && val !== FREE_CUSTOMER) {
+        const customer = this.customers().find((c) => c.id === val);
+        void this.checkPhone(customer?.phone, () => {
+          this.confirmedPhone = null;
+          if (this.form.controls.customerId.value === val) {
+            this.previousCustomerId = prev;
+            this.form.controls.customerId.setValue(prev, { emitEvent: false });
+          }
+        });
+      } else {
+        this.confirmedPhone = null;
+        this.pendingPhone = null;
+        this.pendingResult = null;
+        this.checkSeq++;
+      }
     });
     void this.loadMeta();
+  }
+
+  /**
+   * Comprueba un teléfono contra la lista de estafadores. Evita repetir la
+   * consulta si ya se confirmó el mismo teléfono. Devuelve `true` si se puede
+   * continuar.
+   */
+  private checkPhone(
+    phone: string | undefined,
+    onRejected?: () => void,
+  ): Promise<boolean> {
+    if (!phone) return Promise.resolve(true);
+    if (this.confirmedPhone === phone) return Promise.resolve(true);
+    const seq = ++this.checkSeq;
+    const promise = this.scammerAlert.confirmIfReported(phone).then((ok) => {
+      if (seq === this.checkSeq) {
+        this.pendingPhone = null;
+        this.pendingResult = null;
+        if (ok) this.confirmedPhone = phone;
+        else {
+          this.confirmedPhone = null;
+          onRejected?.();
+        }
+      }
+      return ok;
+    });
+    this.pendingPhone = phone;
+    this.pendingResult = promise;
+    return promise;
+  }
+
+  /** Comprueba el teléfono del cliente libre al salir del campo. */
+  protected onPhoneBlur(): void {
+    if (this.form.controls.customerId.value !== FREE_CUSTOMER) return;
+    const phone = (this.form.controls.customerPhone.value ?? '').trim();
+    if (!phone) {
+      this.confirmedPhone = null;
+      return;
+    }
+    void this.checkPhone(phone, () => {
+      if ((this.form.controls.customerPhone.value ?? '').trim() === phone) {
+        this.form.controls.customerPhone.setValue('');
+      }
+    });
   }
 
   private async loadMeta(): Promise<void> {
@@ -1084,8 +1156,13 @@ export class OrderFormDialogComponent implements OnInit {
       const freePhone = isFree ? (v.customerPhone ?? '').trim() : '';
       const phoneToCheck = isFree ? freePhone || undefined : selectedCustomer?.phone;
 
-      const proceed = await this.scammerAlert.confirmIfReported(phoneToCheck);
-      if (!proceed) return;
+      if (phoneToCheck && this.confirmedPhone !== phoneToCheck) {
+        const proceed =
+          this.pendingPhone === phoneToCheck && this.pendingResult
+            ? await this.pendingResult
+            : await this.checkPhone(phoneToCheck);
+        if (!proceed) return;
+      }
 
       const items: OrderItemInput[] = this.items.controls.map((g) => {
         const iv = g.getRawValue();

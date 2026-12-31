@@ -673,6 +673,21 @@
     color: var(--color-muted);
   }
 
+  .chip.follow-status-pendiente {
+    background: var(--color-pending-wash);
+    color: var(--color-pending);
+  }
+
+  .chip.follow-status-contactado {
+    background: var(--color-info-wash);
+    color: var(--color-info);
+  }
+
+  .chip.follow-status-resuelto {
+    background: var(--color-success-wash);
+    color: var(--color-success);
+  }
+
   /* Chip de estado interactivo: un <select> nativo con aspecto de chip */
   .chip.status-select {
     appearance: none;
@@ -843,6 +858,20 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* SweetAlert2 como popover manual (capa superior, encima de <dialog> modal):
+   neutraliza los estilos por defecto de popover. */
+.swal2-container[popover] {
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 1.5em;
+  border: 0;
+  background: transparent;
 }
 
 /* Accesibilidad: movimiento reducido */

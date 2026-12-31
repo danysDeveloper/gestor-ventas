@@ -11,7 +11,18 @@
     Pedido #{{ order()?.id?.slice(0, 8) ?? '' }}
   </h1>
   @if (order(); as o) {
-    <span class="chip" [ngClass]="'order-status-' + o.status">{{ statusLabels[o.status] }}</span>
+    <div class="header-actions">
+      <span class="chip" [ngClass]="'order-status-' + o.status">{{ statusLabels[o.status] }}</span>
+      <button
+        type="button"
+        class="btn btn-outline"
+        title="Crear un seguimiento de postventa para este pedido"
+        (click)="crearSeguimiento()"
+      >
+        <svg data-p-icon="calendar-clock" aria-hidden="true"></svg>
+        <span>Seguimiento</span>
+      </button>
+    </div>
   }
 </div>
 

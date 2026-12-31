@@ -6,17 +6,35 @@
   </button>
 </div>
 
-<label class="visually-hidden" for="products-search">Buscar</label>
-<div class="field-icon search-field">
-  <input
-    class="input"
-    id="products-search"
-    type="text"
-    [value]="search()"
-    (input)="search.set($any($event.target).value)"
-    placeholder="SKU, nombre, descripción o proveedor"
-  />
-  <svg data-p-icon="search" aria-hidden="true"></svg>
+<div class="filters products-filters">
+  <label class="visually-hidden" for="products-search">Buscar</label>
+  <div class="field-icon search-field">
+    <input
+      class="input"
+      id="products-search"
+      type="text"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+      placeholder="SKU, nombre, descripción o proveedor"
+    />
+    <svg data-p-icon="search" aria-hidden="true"></svg>
+  </div>
+
+  <div class="field filter-field">
+    <label class="field-label" for="products-status">Estado</label>
+    <select
+      class="input"
+      id="products-status"
+      [value]="statusFilter()"
+      (change)="statusFilter.set($any($event.target).value)"
+    >
+      @for (opt of statusFilterOptions; track opt.value) {
+        <option [value]="opt.value" [selected]="opt.value === statusFilter()">
+          {{ opt.label }}
+        </option>
+      }
+    </select>
+  </div>
 </div>
 
 @if (errorMessage(); as msg) {
@@ -133,7 +151,7 @@
         } @empty {
           <tr>
             <td class="table-empty" [attr.colspan]="displayedColumns.length">
-              No hay productos{{ search() ? ' que coincidan con la búsqueda' : '' }}.
+              No hay productos{{ search() || statusFilter() !== 'all' ? ' que coincidan con la búsqueda' : '' }}.
             </td>
           </tr>
         }

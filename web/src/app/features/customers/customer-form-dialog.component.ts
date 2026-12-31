@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { Customer, CustomerInput } from '../../core/models/customer.model';
 import { MODAL_DATA, ModalRef } from '../../shared/ui/modal';
+import { ScammerAlertService } from '../scammers/scammer-alert.service';
 
 /**
  * Diálogo de alta/edición de cliente. Se abre con `ModalService`:
@@ -30,6 +31,7 @@ import { MODAL_DATA, ModalRef } from '../../shared/ui/modal';
             formControlName="phone"
             type="tel"
             autocomplete="tel"
+            (blur)="onPhoneBlur()"
           />
         </div>
 
@@ -115,6 +117,14 @@ export class CustomerFormDialogComponent {
   protected readonly dialogRef = inject<ModalRef<CustomerInput>>(ModalRef);
   private readonly data = inject<Customer | null>(MODAL_DATA);
   private readonly fb = inject(FormBuilder);
+  private readonly scammerAlert = inject(ScammerAlertService);
+
+  /** Teléfono ya confirmado por el usuario (no se vuelve a preguntar). */
+  private confirmedPhone: string | null = null;
+  /** Comprobación en curso, para reutilizarla al guardar. */
+  private pendingPhone: string | null = null;
+  private pendingResult: Promise<boolean> | null = null;
+  private checkSeq = 0;
 
   protected readonly isEdit = !!this.data;
 
@@ -129,12 +139,60 @@ export class CustomerFormDialogComponent {
     importPermitNumber: [this.data?.importPermitNumber ?? ''],
   });
 
-  protected submit(): void {
+  /**
+   * Comprueba un teléfono contra la lista de estafadores. Evita repetir la
+   * consulta si ya se confirmó el mismo teléfono. Devuelve `true` si se puede
+   * continuar.
+   */
+  private checkPhone(phone: string | undefined, onRejected?: () => void): Promise<boolean> {
+    if (!phone) return Promise.resolve(true);
+    if (this.confirmedPhone === phone) return Promise.resolve(true);
+    const seq = ++this.checkSeq;
+    const promise = this.scammerAlert.confirmIfReported(phone).then((ok) => {
+      if (seq === this.checkSeq) {
+        this.pendingPhone = null;
+        this.pendingResult = null;
+        if (ok) this.confirmedPhone = phone;
+        else {
+          this.confirmedPhone = null;
+          onRejected?.();
+        }
+      }
+      return ok;
+    });
+    this.pendingPhone = phone;
+    this.pendingResult = promise;
+    return promise;
+  }
+
+  /** Comprueba el teléfono al salir del campo; si cancela, lo limpia. */
+  protected onPhoneBlur(): void {
+    const phone = (this.form.controls.phone.value ?? '').trim();
+    if (!phone) {
+      this.confirmedPhone = null;
+      return;
+    }
+    void this.checkPhone(phone, () => {
+      if ((this.form.controls.phone.value ?? '').trim() === phone) {
+        this.form.controls.phone.setValue('');
+      }
+    });
+  }
+
+  protected async submit(): Promise<void> {
     if (this.form.invalid) return;
     const value = this.form.getRawValue();
+    const phone = value.phone.trim() || undefined;
+    if (phone && this.confirmedPhone !== phone) {
+      const proceed =
+        this.pendingPhone === phone && this.pendingResult
+          ? await this.pendingResult
+          : await this.checkPhone(phone);
+      if (!proceed) return;
+    }
     const input: CustomerInput = {
       name: value.name.trim(),
-      phone: value.phone.trim() || undefined,
+      phone,
       email: value.email.trim() || undefined,
       address: value.address.trim() || undefined,
       notes: value.notes.trim() || undefined,

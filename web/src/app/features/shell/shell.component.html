@@ -48,6 +48,12 @@
           @case ('chart-bar') {
             <svg data-p-icon="chart-bar" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
           }
+          @case ('calendar-clock') {
+            <svg data-p-icon="calendar-clock" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
+          @case ('cog') {
+            <svg data-p-icon="cog" class="nav-icon" [class.active-icon]="rla.isActive" aria-hidden="true"></svg>
+          }
         }
         <span>{{ item.label }}</span>
       </a>
@@ -85,18 +91,77 @@
         <span>Gestor de Ventas</span>
       </span>
       <span class="spacer"></span>
+      <div class="toolbar-menu">
+        <button
+          type="button"
+          class="topbar-action"
+          (click)="toggleNotifications()"
+          [attr.aria-expanded]="notificationsOpen()"
+          aria-haspopup="true"
+          [attr.aria-label]="notifications().length > 0 ? 'Notificaciones (' + notifications().length + ')' : 'Notificaciones'"
+          title="Notificaciones"
+        >
+          <svg data-p-icon="bell" aria-hidden="true"></svg>
+          @if (notifications().length > 0) {
+            <span class="notification-badge" aria-hidden="true">
+              {{ notifications().length > 9 ? '9+' : notifications().length }}
+            </span>
+          }
+        </button>
+        @if (notificationsOpen()) {
+          <div class="dropdown-panel notifications-panel" role="dialog" aria-label="Notificaciones">
+            <div class="dropdown-header">
+              <span class="dropdown-title">Notificaciones</span>
+            </div>
+            @if (notifications().length === 0) {
+              <p class="dropdown-empty">No hay notificaciones.</p>
+            } @else {
+              <ul class="notifications-list">
+                @for (n of notifications(); track n.id) {
+                  <li>
+                    <button type="button" class="notification-item" (click)="openNotification(n)">
+                      <span class="notification-title">{{ n.title }}</span>
+                      <span class="notification-detail">{{ n.detail }}</span>
+                      <span class="notification-date" [class.overdue]="n.overdue">
+                        {{ n.dateLabel }}
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      </div>
+
       @if (auth.user$ | async; as user) {
-        <span class="user-email" [title]="user.email">{{ user.email }}</span>
+        <div class="toolbar-menu">
+          <button
+            type="button"
+            class="user-avatar-btn"
+            (click)="toggleUserMenu()"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-haspopup="true"
+            [attr.aria-label]="'Menú de ' + user.email"
+            [title]="user.email"
+          >
+            {{ userInitial(user.email) }}
+          </button>
+          @if (userMenuOpen()) {
+            <div class="dropdown-panel user-menu" role="menu" aria-label="Menú de usuario">
+              <div class="user-menu-email" [title]="user.email">{{ user.email }}</div>
+              <a class="dropdown-item" role="menuitem" routerLink="/settings" (click)="userMenuOpen.set(false)">
+                <svg data-p-icon="cog" aria-hidden="true"></svg>
+                <span>Configuración</span>
+              </a>
+              <button type="button" class="dropdown-item" role="menuitem" (click)="onLogout()">
+                <svg data-p-icon="sign-out" aria-hidden="true"></svg>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          }
+        </div>
       }
-      <button
-        type="button"
-        class="btn btn-text btn-icon"
-        (click)="onLogout()"
-        aria-label="Cerrar sesión"
-        title="Cerrar sesión"
-      >
-        <svg data-p-icon="sign-out" aria-hidden="true"></svg>
-      </button>
     </header>
 
     <main id="main-content" class="content" tabindex="-1">

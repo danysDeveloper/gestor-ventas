@@ -1,6 +1,7 @@
 import Swal from 'sweetalert2/dist/sweetalert2.esm.all.js';
 import type { SweetAlertResult } from 'sweetalert2';
 import { formatReportedDate, type Scammer } from '../../core/scammer';
+import { promoteToTopLayer } from './swal';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -39,8 +40,8 @@ export function buildScammerAlertHtml(scammers: Scammer[]): string {
 
 /**
  * Muestra la alerta de coincidencia con botones «Continuar» / «Cancelar».
- * Devuelve `true` solo si el usuario pulsa «Continuar» (false al cancelar,
- * con Esc o clic fuera).
+ * Devuelve `true` solo si el usuario pulsa «Continuar» (false al cancelar o
+ * con Esc). Un clic fuera no cierra la alerta.
  */
 export function showScammerAlert(scammers: Scammer[]): Promise<boolean> {
   return Swal.fire({
@@ -52,5 +53,7 @@ export function showScammerAlert(scammers: Scammer[]): Promise<boolean> {
     showCancelButton: true,
     reverseButtons: true,
     focusCancel: true,
+    allowOutsideClick: false,
+    didOpen: (popup) => promoteToTopLayer(popup),
   }).then((result: SweetAlertResult) => result.isConfirmed);
 }

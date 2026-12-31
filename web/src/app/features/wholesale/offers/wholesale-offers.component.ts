@@ -15,6 +15,7 @@ import {
   type WholesaleOfferKind,
   type WholesaleOfferStatus,
 } from '../../../core/models/wholesale.model';
+import { LoadingService } from '../../../shared/ui/loading';
 import { ModalService } from '../../../shared/ui/modal';
 import { confirmAction, showToast } from '../../../shared/ui/swal';
 import { SupplierService } from '../../suppliers/supplier.service';
@@ -37,6 +38,7 @@ export class WholesaleOffersComponent implements OnInit {
   private readonly offerService = inject(WholesaleOfferService);
   private readonly supplierService = inject(SupplierService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -221,25 +223,27 @@ export class WholesaleOffersComponent implements OnInit {
     result: WholesaleOfferFormResult,
   ): Promise<void> {
     let id: string | null = offer ? offer.id : null;
-    try {
-      if (offer) {
-        await this.offerService.update(offer.id, result.input);
-      } else {
-        const created = await this.offerService.create(result.input);
-        id = created.id;
+    await this.globalLoading.run(async () => {
+      try {
+        if (offer) {
+          await this.offerService.update(offer.id, result.input);
+        } else {
+          const created = await this.offerService.create(result.input);
+          id = created.id;
+        }
+        if (result.newFiles.length > 0 && id) {
+          await this.offerService.uploadImages(id, result.newFiles);
+        }
+        if (result.removedImagePaths.length > 0 && id) {
+          await this.offerService.removeImages(id, result.removedImagePaths);
+        }
+        showToast('success', offer ? 'Oferta actualizada' : 'Oferta creada', 3000);
+        await this.load();
+      } catch {
+        showToast('error', 'No se pudo guardar la oferta', 4000);
+        await this.load();
       }
-      if (result.newFiles.length > 0 && id) {
-        await this.offerService.uploadImages(id, result.newFiles);
-      }
-      if (result.removedImagePaths.length > 0 && id) {
-        await this.offerService.removeImages(id, result.removedImagePaths);
-      }
-      showToast('success', offer ? 'Oferta actualizada' : 'Oferta creada', 3000);
-      await this.load();
-    } catch {
-      showToast('error', 'No se pudo guardar la oferta', 4000);
-      await this.load();
-    }
+    });
   }
 
   async toggleStatus(offer: WholesaleOffer): Promise<void> {

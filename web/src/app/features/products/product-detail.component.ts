@@ -7,6 +7,7 @@ import type { Channel } from '../../core/models/channel.model';
 import type { Supplier } from '../../core/models/supplier.model';
 import { commissionLabel, type Product, type ProductFormResult } from '../../core/models/product.model';
 import { isUniqueViolation } from '../../core/db-errors';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { showToast } from '../../shared/ui/swal';
 import { ProductService } from './product.service';
@@ -37,6 +38,7 @@ export class ProductDetailComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -147,22 +149,24 @@ export class ProductDetailComponent implements OnInit {
     );
     ref.onClose.subscribe(async (result) => {
       if (!result) return;
-      try {
-        const saved = await this.productService.update(product.id, result.input);
-        if (result.removedImagePaths.length > 0) {
-          await this.productService.removeImages(saved.id, result.removedImagePaths);
+      await this.globalLoading.run(async () => {
+        try {
+          const saved = await this.productService.update(product.id, result.input);
+          if (result.removedImagePaths.length > 0) {
+            await this.productService.removeImages(saved.id, result.removedImagePaths);
+          }
+          if (result.newFiles.length > 0) {
+            await this.productService.uploadImages(saved.id, result.newFiles);
+          }
+          showToast('success', 'Producto actualizado', 3000);
+          await this.load(saved.id);
+        } catch (e) {
+          const msg = isUniqueViolation(e)
+            ? 'El SKU ya existe. Usa uno diferente.'
+            : 'No se pudo guardar el producto';
+          showToast('error', msg, 5000);
         }
-        if (result.newFiles.length > 0) {
-          await this.productService.uploadImages(saved.id, result.newFiles);
-        }
-        showToast('success', 'Producto actualizado', 3000);
-        await this.load(saved.id);
-      } catch (e) {
-        const msg = isUniqueViolation(e)
-          ? 'El SKU ya existe. Usa uno diferente.'
-          : 'No se pudo guardar el producto';
-        showToast('error', msg, 5000);
-      }
+      });
     });
   }
 }

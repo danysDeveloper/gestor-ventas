@@ -4,18 +4,22 @@ import { vi } from 'vitest';
 import { CustomerFormDialogComponent } from './customer-form-dialog.component';
 import type { CustomerInput } from '../../core/models/customer.model';
 import { MODAL_DATA, ModalRef } from '../../shared/ui/modal';
+import { ScammerAlertService } from '../scammers/scammer-alert.service';
 
 describe('CustomerFormDialogComponent', () => {
   let fixture: ComponentFixture<CustomerFormDialogComponent>;
   let closeSpy: ReturnType<typeof vi.fn>;
+  let confirmSpy: ReturnType<typeof vi.fn>;
 
   const create = async (data: unknown = null) => {
     closeSpy = vi.fn();
+    confirmSpy = vi.fn().mockResolvedValue(true);
     await TestBed.configureTestingModule({
       imports: [CustomerFormDialogComponent],
       providers: [
         { provide: ModalRef, useValue: { close: closeSpy } },
         { provide: MODAL_DATA, useValue: data },
+        { provide: ScammerAlertService, useValue: { confirmIfReported: confirmSpy } },
       ],
     }).compileComponents();
 
@@ -23,7 +27,7 @@ describe('CustomerFormDialogComponent', () => {
     fixture.detectChanges();
     return fixture.componentInstance as unknown as {
       form: FormGroup;
-      submit(): void;
+      submit(): Promise<void>;
     };
   };
 
@@ -60,7 +64,8 @@ describe('CustomerFormDialogComponent', () => {
       address: '  ',
       notes: '  nota ',
     });
-    c.submit();
+    await c.submit();
+    expect(confirmSpy).toHaveBeenCalledWith('5551234');
     expect(closeSpy).toHaveBeenCalledTimes(1);
     const input = closeSpy.mock.calls[0][0] as CustomerInput;
     expect(input).toEqual({
@@ -83,7 +88,7 @@ describe('CustomerFormDialogComponent', () => {
       hasImportPermit: true,
       importPermitNumber: ' P-123 ',
     });
-    c.submit();
+    await c.submit();
     expect(closeSpy).toHaveBeenCalledTimes(1);
     const input = closeSpy.mock.calls[0][0] as CustomerInput;
     expect(input.isMipyme).toBe(true);
@@ -99,7 +104,7 @@ describe('CustomerFormDialogComponent', () => {
       hasImportPermit: false,
       importPermitNumber: 'X',
     });
-    c.submit();
+    await c.submit();
     expect(closeSpy).toHaveBeenCalledTimes(1);
     const input = closeSpy.mock.calls[0][0] as CustomerInput;
     expect(input.isMipyme).toBe(true);
@@ -137,5 +142,57 @@ describe('CustomerFormDialogComponent', () => {
     expect(c.form.value.hasImportPermit).toBe(true);
     expect(c.form.value.importPermitNumber).toBe('P-1');
     expect(c.form.valid).toBe(true);
+  });
+
+  it('al salir del teléfono comprueba estafadores; si cancela, lo limpia', async () => {
+    const c = await create();
+    confirmSpy.mockResolvedValue(false);
+    c.form.patchValue({ name: 'Ana', phone: '555 1234' });
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '#customer-phone',
+    ) as HTMLInputElement;
+    expect(input).toBeTruthy();
+    input.dispatchEvent(new Event('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(confirmSpy).toHaveBeenCalledWith('555 1234');
+    expect(c.form.controls['phone'].value).toBe('');
+  });
+
+  it('si confirma el teléfono en el campo, al crear no vuelve a preguntar', async () => {
+    const c = await create();
+    c.form.patchValue({ name: 'Ana', phone: '555 1234' });
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '#customer-phone',
+    ) as HTMLInputElement;
+    input.dispatchEvent(new Event('blur'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+
+    await c.submit();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('si cancela la alerta al guardar, no cierra y conserva los datos', async () => {
+    const c = await create();
+    confirmSpy.mockResolvedValue(false);
+    c.form.patchValue({ name: 'Ana', phone: '555 1234' });
+
+    await c.submit();
+
+    expect(confirmSpy).toHaveBeenCalledWith('555 1234');
+    expect(closeSpy).not.toHaveBeenCalled();
+    expect(c.form.controls['phone'].value).toBe('555 1234');
+  });
+
+  it('sin teléfono no consulta estafadores', async () => {
+    const c = await create();
+    c.form.patchValue({ name: 'Ana' });
+    await c.submit();
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
   });
 });

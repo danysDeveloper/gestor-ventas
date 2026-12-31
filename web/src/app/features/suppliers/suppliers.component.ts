@@ -4,6 +4,7 @@ import { Pencil } from '@primeicons/angular/pencil';
 import { Plus } from '@primeicons/angular/plus';
 import { Search } from '@primeicons/angular/search';
 import type { Supplier, SupplierInput } from '../../core/models/supplier.model';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
 import { SupplierService } from './supplier.service';
@@ -18,6 +19,7 @@ import { SupplierFormDialogComponent } from './supplier-form-dialog.component';
 export class SuppliersComponent implements OnInit {
   private readonly supplierService = inject(SupplierService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -68,18 +70,20 @@ export class SuppliersComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
-      try {
-        if (supplier) {
-          await this.supplierService.update(supplier.id, input);
-          showToast('success', 'Proveedor actualizado', 3000);
-        } else {
-          await this.supplierService.create(input);
-          showToast('success', 'Proveedor creado', 3000);
+      await this.globalLoading.run(async () => {
+        try {
+          if (supplier) {
+            await this.supplierService.update(supplier.id, input);
+            showToast('success', 'Proveedor actualizado', 3000);
+          } else {
+            await this.supplierService.create(input);
+            showToast('success', 'Proveedor creado', 3000);
+          }
+          await this.load();
+        } catch {
+          showToast('error', 'No se pudo guardar el proveedor', 4000);
         }
-        await this.load();
-      } catch {
-        showToast('error', 'No se pudo guardar el proveedor', 4000);
-      }
+      });
     });
   }
 

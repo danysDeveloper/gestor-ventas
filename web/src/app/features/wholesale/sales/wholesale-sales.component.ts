@@ -11,6 +11,7 @@ import type {
 } from '../../../core/models/wholesale.model';
 import { formatMoney, type Currency } from '../../../core/money';
 import { ORDER_STATUS_LABELS } from '../../../core/order-state';
+import { LoadingService } from '../../../shared/ui/loading';
 import { ModalService } from '../../../shared/ui/modal';
 import { showToast } from '../../../shared/ui/swal';
 import { ChannelsService } from '../../catalog/channels.service';
@@ -34,6 +35,7 @@ export class WholesaleSalesComponent implements OnInit {
   private readonly orderService = inject(WholesaleOrderService);
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
   private readonly router = inject(Router);
 
   readonly loading = signal(true);
@@ -95,13 +97,15 @@ export class WholesaleSalesComponent implements OnInit {
 
   /** Crea la venta y navega al detalle; toast de error si falla. */
   async createFromInput(input: WholesaleOrderInput): Promise<void> {
-    try {
-      const order = await this.orderService.create(input);
-      showToast('success', 'Venta mayorista creada', 3000);
-      await this.router.navigate(['/wholesale/sales', order.id]);
-    } catch {
-      showToast('error', 'No se pudo crear la venta mayorista', 4000);
-    }
+    await this.globalLoading.run(async () => {
+      try {
+        const order = await this.orderService.create(input);
+        showToast('success', 'Venta mayorista creada', 3000);
+        await this.router.navigate(['/wholesale/sales', order.id]);
+      } catch {
+        showToast('error', 'No se pudo crear la venta mayorista', 4000);
+      }
+    });
   }
 
   channelName(order: WholesaleOrder): string {

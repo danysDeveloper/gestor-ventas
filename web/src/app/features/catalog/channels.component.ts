@@ -5,6 +5,7 @@ import { Search } from '@primeicons/angular/search';
 import { Trash } from '@primeicons/angular/trash';
 import type { Channel, ChannelInput } from '../../core/models/channel.model';
 import { isUniqueViolation } from '../../core/db-errors';
+import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { confirmAction, showToast } from '../../shared/ui/swal';
 import { ChannelsService } from './channels.service';
@@ -19,6 +20,7 @@ import { ChannelsFormDialogComponent } from './channels-form-dialog.component';
 export class ChannelsComponent implements OnInit {
   private readonly channelsService = inject(ChannelsService);
   private readonly modal = inject(ModalService);
+  private readonly globalLoading = inject(LoadingService);
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -67,21 +69,23 @@ export class ChannelsComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
-      try {
-        if (channel) {
-          await this.channelsService.update(channel.id, input);
-          showToast('success', 'Canal actualizado', 3000);
-        } else {
-          await this.channelsService.create(input);
-          showToast('success', 'Canal creado', 3000);
+      await this.globalLoading.run(async () => {
+        try {
+          if (channel) {
+            await this.channelsService.update(channel.id, input);
+            showToast('success', 'Canal actualizado', 3000);
+          } else {
+            await this.channelsService.create(input);
+            showToast('success', 'Canal creado', 3000);
+          }
+          await this.load();
+        } catch (e) {
+          const msg = isUniqueViolation(e)
+            ? 'Ya existe un canal con ese nombre.'
+            : 'No se pudo guardar el canal';
+          showToast('error', msg, 5000);
         }
-        await this.load();
-      } catch (e) {
-        const msg = isUniqueViolation(e)
-          ? 'Ya existe un canal con ese nombre.'
-          : 'No se pudo guardar el canal';
-        showToast('error', msg, 5000);
-      }
+      });
     });
   }
 
