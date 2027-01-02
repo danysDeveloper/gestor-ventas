@@ -18,9 +18,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { Copy } from '@primeicons/angular/copy';
 import { Times } from '@primeicons/angular/times';
 import { Trash } from '@primeicons/angular/trash';
-import { Whatsapp } from '@primeicons/angular/whatsapp';
 import type { Channel } from '../../core/models/channel.model';
 import type { Customer } from '../../core/models/customer.model';
 import type { CommissionType, Product } from '../../core/models/product.model';
@@ -29,6 +29,7 @@ import type { Supplier } from '../../core/models/supplier.model';
 import {
   formatValeMoney,
   renderValeTemplate,
+  type OrderVale,
   type SupplierVale,
   type ValeFieldValues,
 } from '../../core/vale';
@@ -49,7 +50,7 @@ function positiveInt(control: AbstractControl): ValidationErrors | null {
   return Number.isInteger(n) && n > 0 ? null : { notPositiveInt: true };
 }
 
-/** Borrador del vale guardado en el formulario del pedido (no se persiste). */
+/** Borrador del vale guardado en el formulario del pedido (se guarda en `orders.vales`). */
 interface ValeDraft {
   supplierId: string;
   /** Índices de los vales marcados del proveedor con texto no vacío. */
@@ -70,11 +71,12 @@ interface ValeDraft {
  * Vales: botón «Cargar vale» que abre un `<dialog>` nativo con el texto de la
  * plantilla del proveedor ya rellenado con los datos automáticos del pedido en
  * un textarea grande y editable. Al guardar se elige qué vales del proveedor
- * (de sus productos) se enviarán por WhatsApp al crear el pedido.
+ * quedan guardados en el pedido para copiarlos después desde la tabla de
+ * pedidos con el botón «Copiar vale».
  */
 @Component({
   selector: 'app-order-form-dialog',
-  imports: [ReactiveFormsModule, Trash, Whatsapp, Times],
+  imports: [ReactiveFormsModule, Trash, Copy, Times],
   template: `
     <form [formGroup]="form" id="order-form" class="order-form">
       <div class="row">
@@ -258,7 +260,7 @@ interface ValeDraft {
             (click)="openVale()"
             [disabled]="supplierOptions().length === 0"
           >
-            <svg data-p-icon="whatsapp" aria-hidden="true"></svg>
+            <svg data-p-icon="copy" aria-hidden="true"></svg>
             <span>Cargar vale</span>
           </button>
           @if (supplierOptions().length === 0) {
@@ -270,8 +272,8 @@ interface ValeDraft {
         @if (savedValeSummary(); as sv) {
           <div class="vale-ready">
             <span>
-              Vale listo para <strong>{{ sv.phone }}</strong>: {{ sv.titles.join(', ') }}. Se abrirá
-              WhatsApp al crear el pedido.
+              Vale cargado ({{ sv.supplierName }}): {{ sv.titles.join(', ') }}. Se guardará en el
+              pedido para copiarlo cuando quieras.
             </span>
             <button type="button" class="btn btn-text btn-sm" (click)="clearVale()">Quitar</button>
           </div>
@@ -333,21 +335,16 @@ interface ValeDraft {
               </p>
             }
 
-            @if (!s.phone) {
-              <p class="vale-warning" role="alert">
-                El proveedor no tiene teléfono guardado. Añádelo en Proveedores para poder enviar
-                el vale por WhatsApp.
-              </p>
-            } @else if (s.vales.length === 0) {
+            @if (s.vales.length === 0) {
               <p class="vale-warning" role="alert">
                 Este proveedor no tiene vales guardados. Añádelos editando el proveedor en
                 Proveedores.
               </p>
             } @else {
               <fieldset class="vale-group">
-                <legend>Vales a enviar</legend>
+                <legend>Vales a cargar</legend>
                 @if (s.vales.length === 1) {
-                  <p class="vale-single">Se enviará: <strong>{{ s.vales[0].title }}</strong></p>
+                  <p class="vale-single">Se guardará: <strong>{{ s.vales[0].title }}</strong></p>
                 } @else {
                   <div class="vale-options">
                     @for (vale of s.vales; track $index; let i = $index) {
@@ -1081,12 +1078,6 @@ export class OrderFormDialogComponent implements OnInit {
   saveVale(): void {
     const supplier = this.selectedValeSupplier();
     if (!supplier) return;
-    if (!supplier.phone || supplier.phone.trim() === '') {
-      this.valeError.set(
-        'El proveedor no tiene teléfono guardado. Añádelo en Proveedores para poder enviar el vale por WhatsApp.',
-      );
-      return;
-    }
     const selected = this.valeSelection();
     if (selected.length === 0) {
       this.valeError.set('Selecciona al menos un vale.');
@@ -1103,7 +1094,7 @@ export class OrderFormDialogComponent implements OnInit {
       if (text !== this.renderValeText(supplier.vales[i], defaults)) overrides[i] = text;
     }
     if (kept.length === 0) {
-      this.valeError.set('El vale está vacío. Escribe el texto del vale para enviarlo.');
+      this.valeError.set('El vale está vacío. Escribe el texto del vale para guardarlo.');
       return;
     }
     this.valeDraft.set({ supplierId: supplier.id, selected: kept, texts: overrides });
@@ -1115,29 +1106,38 @@ export class OrderFormDialogComponent implements OnInit {
   }
 
   /** Resumen para el formulario del pedido; null si no hay vale aplicable. */
-  savedValeSummary(): { phone: string; titles: string[] } | null {
+  savedValeSummary(): { supplierName: string; titles: string[] } | null {
     const draft = this.valeDraft();
     if (!draft) return null;
     const supplier = this.supplierOptions().find((s) => s.id === draft.supplierId);
-    if (!supplier?.phone) return null;
+    if (!supplier) return null;
     const titles = draft.selected
       .map((i) => supplier.vales[i]?.title)
       .filter((t): t is string => !!t);
     if (titles.length === 0) return null;
-    return { phone: supplier.phone, titles };
+    return { supplierName: supplier.name, titles };
   }
 
-  private buildValeInput(): Pick<OrderInput, 'valePhone' | 'valeMessages'> {
+  private buildValeInput(): Pick<OrderInput, 'vales'> {
     const draft = this.valeDraft();
     if (!draft) return {};
     const supplier = this.supplierOptions().find((s) => s.id === draft.supplierId);
-    if (!supplier?.phone) return {};
+    if (!supplier) return {};
     const values = this.defaultValeValues();
-    const messages = draft.selected
-      .map((i) => (draft.texts[i] ?? this.renderValeText(supplier.vales[i], values)).trim())
-      .filter((t) => t !== '');
-    if (messages.length === 0) return {};
-    return { valePhone: supplier.phone, valeMessages: messages };
+    const vales: OrderVale[] = [];
+    for (const i of draft.selected) {
+      const title = supplier.vales[i]?.title ?? '';
+      const text = (draft.texts[i] ?? this.renderValeText(supplier.vales[i], values)).trim();
+      if (text === '') continue;
+      vales.push({
+        supplierId: supplier.id,
+        supplierName: supplier.name,
+        title,
+        text,
+      });
+    }
+    if (vales.length === 0) return {};
+    return { vales };
   }
 
   protected async submit(): Promise<void> {

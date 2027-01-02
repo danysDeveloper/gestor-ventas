@@ -192,7 +192,7 @@ interface OrderFormApi {
   supplierOptions(): Supplier[];
   selectedValeSupplier(): Supplier | null;
   defaultValeValues(): Record<string, string>;
-  savedValeSummary(): { phone: string; titles: string[] } | null;
+  savedValeSummary(): { supplierName: string; titles: string[] } | null;
 }
 
 describe('OrderFormDialogComponent', () => {
@@ -286,8 +286,7 @@ describe('OrderFormDialogComponent', () => {
       commissionType: 'percent',
       commissionValue: 15,
     });
-    expect(input.valePhone).toBeUndefined();
-    expect(input.valeMessages).toBeUndefined();
+    expect(input.vales).toBeUndefined();
   });
 
   it('cliente de nombre libre: customerId undefined y customerName del input', async () => {
@@ -656,7 +655,7 @@ describe('OrderFormDialogComponent', () => {
       expect(c.valeOpen()).toBe(true);
     });
 
-    it('dos vales: guarda el marcado y lo envía por WhatsApp al crear el pedido', async () => {
+    it('dos vales: guarda el marcado llenado en el pedido al crearlo', async () => {
       const c = await create();
       withItem(c);
       c.openVale();
@@ -667,14 +666,20 @@ describe('OrderFormDialogComponent', () => {
       expect(c.valeOpen()).toBe(false);
       expect(c.valeError()).toBeNull();
       expect(c.savedValeSummary()).toEqual({
-        phone: '+53 5555-1111',
+        supplierName: 'Electro Hogar',
         titles: ['Entrega'],
       });
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valePhone).toBe('+53 5555-1111');
-      expect(input.valeMessages).toEqual(['VALE ENTREGA para Ana Pérez en Calle 1 #100 — Luis']);
+      expect(input.vales).toEqual([
+        {
+          supplierId: 'sup1',
+          supplierName: 'Electro Hogar',
+          title: 'Entrega',
+          text: 'VALE ENTREGA para Ana Pérez en Calle 1 #100 — Luis',
+        },
+      ]);
     });
 
     it('un solo vale se selecciona solo y no muestra checkbox', async () => {
@@ -687,16 +692,25 @@ describe('OrderFormDialogComponent', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       expect(el.querySelectorAll('.vale-options input[type="checkbox"]')).toHaveLength(0);
-      expect(el.textContent).toContain('Se enviará: Único');
+      expect(el.textContent).toContain('Se guardará: Único');
 
       c.valeTexts.at(0).setValue('Vale único: Ana Pérez — 99070108017');
       c.saveVale();
-      expect(c.savedValeSummary()).toEqual({ phone: '+53 5555-3333', titles: ['Único'] });
+      expect(c.savedValeSummary()).toEqual({
+        supplierName: 'Un Solo Vale',
+        titles: ['Único'],
+      });
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valePhone).toBe('+53 5555-3333');
-      expect(input.valeMessages).toEqual(['Vale único: Ana Pérez — 99070108017']);
+      expect(input.vales).toEqual([
+        {
+          supplierId: 'sup3',
+          supplierName: 'Un Solo Vale',
+          title: 'Único',
+          text: 'Vale único: Ana Pérez — 99070108017',
+        },
+      ]);
     });
 
     it('descarta los vales que quedan vacíos al generar los textos', async () => {
@@ -709,13 +723,15 @@ describe('OrderFormDialogComponent', () => {
       c.saveVale();
 
       expect(c.savedValeSummary()).toEqual({
-        phone: '+53 5555-4444',
+        supplierName: 'Uno Vacío',
         titles: ['Con texto'],
       });
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valeMessages).toEqual(['Hola Luis']);
+      expect(input.vales).toEqual([
+        { supplierId: 'sup4', supplierName: 'Uno Vacío', title: 'Con texto', text: 'Hola Luis' },
+      ]);
     });
 
     it('si todos los vales marcados quedan vacíos no guarda y muestra error', async () => {
@@ -725,23 +741,23 @@ describe('OrderFormDialogComponent', () => {
       c.toggleVale(1, true);
       c.saveVale();
 
-      expect(c.valeError()).toBe('El vale está vacío. Escribe el texto del vale para enviarlo.');
+      expect(c.valeError()).toBe('El vale está vacío. Escribe el texto del vale para guardarlo.');
       expect(c.valeDraft()).toBeNull();
       expect(c.valeOpen()).toBe(true);
     });
 
-    it('proveedor sin teléfono: avisa y no guarda el vale', async () => {
+    it('proveedor sin teléfono: igual guarda el vale llenado', async () => {
       const c = await create();
       withItem(c, 'p2');
       c.openVale();
       fixture.detectChanges();
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-        'El proveedor no tiene teléfono guardado',
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+        'no tiene teléfono guardado',
       );
       c.toggleVale(0, true);
       c.saveVale();
-      expect(c.valeError()).toContain('no tiene teléfono guardado');
-      expect(c.valeDraft()).toBeNull();
+      expect(c.valeError()).toBeNull();
+      expect(c.savedValeSummary()).toEqual({ supplierName: 'Sin Teléfono', titles: ['Recogida'] });
     });
 
     it('proveedor sin vales: muestra aviso', async () => {
@@ -768,7 +784,7 @@ describe('OrderFormDialogComponent', () => {
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valeMessages).toEqual(['VALE ESCRITO A MANO']);
+      expect(input.vales?.map((v) => v.text)).toEqual(['VALE ESCRITO A MANO']);
     });
 
     it('recalcula las variables automáticas si el pedido cambia y el texto no se editó', async () => {
@@ -782,7 +798,7 @@ describe('OrderFormDialogComponent', () => {
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valeMessages).toEqual([
+      expect(input.vales?.map((v) => v.text)).toEqual([
         [
           'VALE: ',
           'Cliente: Ana Pérez',
@@ -795,7 +811,7 @@ describe('OrderFormDialogComponent', () => {
       ]);
     });
 
-    it('con varios proveedores permite elegir a cuál enviar el vale', async () => {
+    it('con varios proveedores permite elegir de cuál cargar el vale', async () => {
       const c = await create();
       withItem(c, 'p1');
       c.addProducts(['p3']);
@@ -807,20 +823,20 @@ describe('OrderFormDialogComponent', () => {
       c.onValeSupplierChange('sup3');
       expect(c.valeSelection()).toEqual([0]);
       c.saveVale();
-      expect(c.savedValeSummary()).toEqual({ phone: '+53 5555-3333', titles: ['Único'] });
+      expect(c.savedValeSummary()).toEqual({ supplierName: 'Un Solo Vale', titles: ['Único'] });
 
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valePhone).toBe('+53 5555-3333');
+      expect(input.vales?.[0].supplierId).toBe('sup3');
+      expect(input.vales?.[0].supplierName).toBe('Un Solo Vale');
     });
 
-    it('sin vales no abre WhatsApp al crear el pedido', async () => {
+    it('sin vale cargado no manda vales al crear el pedido', async () => {
       const c = await create();
       withItem(c);
       await c.submit();
       const input = closeSpy.mock.calls[0][0] as OrderInput;
-      expect(input.valePhone).toBeUndefined();
-      expect(input.valeMessages).toBeUndefined();
+      expect(input.vales).toBeUndefined();
     });
 
     it('Quitar borra el vale guardado', async () => {

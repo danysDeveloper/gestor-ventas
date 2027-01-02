@@ -5,6 +5,7 @@ import {
   buildWhatsappUrl,
   emptyValeValues,
   formatValeMoney,
+  normalizeOrderVales,
   normalizeSupplierVales,
   normalizeWhatsappPhone,
   renderValeTemplate,
@@ -82,6 +83,27 @@ describe('formatValeMoney', () => {
     expect(formatValeMoney(360)).toBe('360 USD');
     expect(formatValeMoney(10.5)).toBe('10.50 USD');
     expect(formatValeMoney(0.1 + 0.2)).toBe('0.30 USD');
+  });
+});
+
+describe('normalizeOrderVales', () => {
+  it('descarta valores no-array, entradas sin texto y normaliza los campos', () => {
+    expect(normalizeOrderVales(null)).toEqual([]);
+    expect(normalizeOrderVales('x')).toEqual([]);
+    expect(
+      normalizeOrderVales([
+        { supplierId: ' s1 ', supplierName: ' Prov ', title: ' Recogida ', text: ' Hola ' },
+        { title: 'Vacío', text: '   ' },
+        { title: 'Sin proveedor', text: 'Texto' },
+        null,
+        'texto',
+        { title: 1, text: 'x' },
+      ]),
+    ).toEqual([
+      { supplierId: 's1', supplierName: 'Prov', title: 'Recogida', text: 'Hola' },
+      { title: 'Sin proveedor', text: 'Texto' },
+      { title: '', text: 'x' },
+    ]);
   });
 });
 

@@ -12,6 +12,14 @@ export interface SupplierVale {
   template: string;
 }
 
+/** Vale ya llenado y guardado en un pedido (`orders.vales`). */
+export interface OrderVale {
+  supplierId?: string;
+  supplierName?: string;
+  title: string;
+  text: string;
+}
+
 /** Campos que se pueden usar como `{{clave}}` en la plantilla de un vale. */
 export const VALE_FIELDS = [
   { key: 'gestor_nombre', label: 'Nombre completo', group: 'gestor' },
@@ -77,6 +85,38 @@ export function normalizeSupplierVales(raw: unknown): SupplierVale[] {
     const title = typeof rec.title === 'string' ? rec.title.trim() : '';
     const template = typeof rec.template === 'string' ? rec.template.trim() : '';
     if (title !== '' && template !== '') out.push({ title, template });
+  }
+  return out;
+}
+
+/**
+ * Normaliza los vales guardados en un pedido: acepta cualquier valor y
+ * descarta entradas sin texto.
+ */
+export function normalizeOrderVales(raw: unknown): OrderVale[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OrderVale[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as {
+      supplierId?: unknown;
+      supplierName?: unknown;
+      title?: unknown;
+      text?: unknown;
+    };
+    const text = typeof rec.text === 'string' ? rec.text.trim() : '';
+    if (text === '') continue;
+    const vale: OrderVale = {
+      title: typeof rec.title === 'string' ? rec.title.trim() : '',
+      text,
+    };
+    if (typeof rec.supplierId === 'string' && rec.supplierId.trim() !== '') {
+      vale.supplierId = rec.supplierId.trim();
+    }
+    if (typeof rec.supplierName === 'string' && rec.supplierName.trim() !== '') {
+      vale.supplierName = rec.supplierName.trim();
+    }
+    out.push(vale);
   }
   return out;
 }

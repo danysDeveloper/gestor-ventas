@@ -77,8 +77,8 @@ function valePairValidator(group: AbstractControl): ValidationErrors | null {
       <div class="field full-width" formArrayName="vales">
         <span class="field-label">Vales de WhatsApp</span>
         <p class="vale-hint">
-          Cada vale es una plantilla con título y texto. Al crear un pedido se rellenan las
-          variables y se envía por WhatsApp al teléfono del proveedor.
+          Cada vale es una plantilla con título y texto. Se rellena con los datos del pedido y
+          se copia desde la tabla de pedidos con el botón «Copiar vale».
         </p>
 
         @for (vale of vales.controls; track $index; let i = $index) {

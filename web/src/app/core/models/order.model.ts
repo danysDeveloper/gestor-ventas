@@ -1,6 +1,7 @@
 import type { CommissionType } from './product.model';
 import type { Currency } from '../money';
 import { roundMoney } from '../commission';
+import { normalizeOrderVales, type OrderVale } from '../vale';
 
 /**
  * Modelo de pedido, items y comisiones + mapeo puro snake_case ↔ camelCase.
@@ -30,6 +31,8 @@ export interface Order {
   channelId?: string;
   status: OrderStatus;
   notes?: string;
+  /** Vales llenados al crear el pedido (columna añadida en `0008_order_vales.sql`). */
+  vales: OrderVale[];
   subtotal: number;
   commissionTotal: number;
   /** Lo que paga el cliente. La comisión es nuestra parte, no se suma. */
@@ -76,10 +79,8 @@ export interface OrderInput {
   channelId?: string;
   notes?: string;
   items: OrderItemInput[];
-  /** Teléfono del proveedor para enviar el vale por WhatsApp (no se persiste). */
-  valePhone?: string;
-  /** Textos de vales listos para enviar por WhatsApp (no se persisten). */
-  valeMessages?: string[];
+  /** Vales llenados en el formulario para guardarlos en el pedido. */
+  vales?: OrderVale[];
 }
 
 /** Fila cruda de `orders` (snake_case, nullables de Postgres). */
@@ -92,6 +93,8 @@ export interface OrderRow {
   channel_id: string | null;
   status: OrderStatus;
   notes: string | null;
+  /** Columna añadida en `0008_order_vales.sql`; ausente hasta aplicar la migración. */
+  vales?: unknown;
   subtotal: number | string;
   commission_total: number | string;
   total: number | string;
@@ -168,6 +171,7 @@ export function mapOrder(row: OrderRow): Order {
     channelId: EMPTY_TO_UNDEFINED(row.channel_id),
     status: row.status,
     notes: EMPTY_TO_UNDEFINED(row.notes),
+    vales: normalizeOrderVales(row.vales),
     subtotal: Number(row.subtotal),
     commissionTotal: Number(row.commission_total),
     total: Number(row.total),

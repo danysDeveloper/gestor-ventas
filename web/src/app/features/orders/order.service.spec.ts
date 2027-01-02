@@ -199,6 +199,25 @@ describe('OrderService', () => {
       expect(inserts[0]['customer_phone']).toBe('+53 5555-1234');
       expect(inserts[1]['customer_phone']).toBeNull();
     });
+
+    it('guarda los vales llenados en el pedido y descarta los vacíos', async () => {
+      enqueue('orders', orderRow({ id: 'order-v' }), null);
+      enqueue('order_items', [itemRow()], null);
+      enqueue('commissions', null, null);
+
+      await service.create({
+        ...orderInput,
+        vales: [
+          { supplierId: 's1', supplierName: 'Prov', title: 'Recogida', text: ' Hola ' },
+          { title: 'Vacío', text: '   ' },
+        ],
+      });
+
+      const orderInsert = callsFor('orders', 'insert')[0].args[0] as Record<string, unknown>;
+      expect(orderInsert['vales']).toEqual([
+        { supplierId: 's1', supplierName: 'Prov', title: 'Recogida', text: 'Hola' },
+      ]);
+    });
   });
 
   describe('updateItem', () => {

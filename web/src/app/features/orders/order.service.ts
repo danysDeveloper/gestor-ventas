@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { supabase } from '../../core/supabase.client';
 import { calculateLineCommission } from '../../core/commission';
 import { canTransition } from '../../core/order-state';
+import { normalizeOrderVales } from '../../core/vale';
 import {
   computeOrderTotals,
   mapOrder,
@@ -84,6 +85,7 @@ export class OrderService {
       customer_phone: input.customerPhone?.trim() || null,
       channel_id: input.channelId ?? null,
       notes: input.notes ?? null,
+      vales: normalizeOrderVales(input.vales),
       status: 'pending',
       subtotal: totals.subtotal,
       commission_total: totals.commissionTotal,

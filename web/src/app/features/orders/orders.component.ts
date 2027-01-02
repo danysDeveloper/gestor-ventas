@@ -2,25 +2,26 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Copy } from '@primeicons/angular/copy';
 import { Eye } from '@primeicons/angular/eye';
 import { Plus } from '@primeicons/angular/plus';
 import type { Channel } from '../../core/models/channel.model';
 import type { Order, OrderInput, OrderStatus } from '../../core/models/order.model';
 import { ORDER_STATUS_LABELS } from '../../core/order-state';
-import { buildValesWhatsappUrl } from '../../core/vale';
 import { LoadingService } from '../../shared/ui/loading';
 import { ModalService } from '../../shared/ui/modal';
 import { showToast } from '../../shared/ui/swal';
 import { ChannelsService } from '../catalog/channels.service';
 import { OrderService } from './order.service';
 import { OrderFormDialogComponent } from './order-form-dialog.component';
+import { OrderValeDialogComponent } from './order-vale-dialog.component';
 
 const ALL_STATUSES = 'all';
 type StatusFilter = OrderStatus | typeof ALL_STATUSES;
 
 @Component({
   selector: 'app-orders',
-  imports: [DatePipe, NgClass, FormsModule, RouterLink, Eye, Plus],
+  imports: [DatePipe, NgClass, FormsModule, RouterLink, Copy, Eye, Plus],
   templateUrl: './orders.component.html',
   styleUrl: './orders.component.scss',
 })
@@ -88,24 +89,28 @@ export class OrdersComponent implements OnInit {
     });
     ref.onClose.subscribe(async (input) => {
       if (!input) return;
-      const waUrl =
-        input.valePhone && input.valeMessages?.length
-          ? buildValesWhatsappUrl(input.valePhone, input.valeMessages)
-          : null;
-      // La pestaña se abre dentro del clic (antes del await) para que el navegador no la bloquee.
-      const waWindow = waUrl ? window.open('about:blank', '_blank') : null;
-      if (waWindow) waWindow.opener = null;
       await this.globalLoading.run(async () => {
         try {
           const order = await this.orderService.create(input);
           showToast('success', 'Pedido creado', 3000);
-          if (waWindow && waUrl) waWindow.location.href = waUrl;
           await this.router.navigate(['/orders', order.id]);
         } catch {
-          waWindow?.close();
           showToast('error', 'No se pudo crear el pedido', 4000);
         }
       });
+    });
+  }
+
+  /** Solo los pedidos que tienen vales guardados (llenados al crearlo). */
+  hasVale(order: Order): boolean {
+    return order.vales.length > 0;
+  }
+
+  openVale(order: Order): void {
+    this.modal.open<{ orderId: string }, unknown>(OrderValeDialogComponent, {
+      data: { orderId: order.id },
+      header: 'Copiar vale',
+      width: '680px',
     });
   }
 

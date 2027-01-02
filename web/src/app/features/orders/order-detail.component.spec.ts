@@ -27,6 +27,7 @@ const order: OrderWithItems = {
   status: 'delivered',
   subtotal: 20,
   commissionTotal: 4,
+  vales: [],
   total: 20,
   createdAt: '2026-12-30T10:00:00Z',
   updatedAt: '2026-12-30T10:00:00Z',

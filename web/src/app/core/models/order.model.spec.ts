@@ -38,6 +38,21 @@ describe('mapOrder', () => {
     expect(o.total).toBe(100);
     expect(o.status).toBe('pending');
     expect(o.customerPhone).toBeUndefined();
+    expect(o.vales).toEqual([]);
+  });
+
+  it('mapea los vales guardados y descarta los que no tienen texto', () => {
+    const o = mapOrder({
+      ...orderRow,
+      vales: [
+        { supplierId: 's1', supplierName: 'Prov', title: 'Recogida', text: ' Hola ' },
+        { title: 'Vacío', text: '   ' },
+        'basura',
+      ],
+    });
+    expect(o.vales).toEqual([
+      { supplierId: 's1', supplierName: 'Prov', title: 'Recogida', text: 'Hola' },
+    ]);
   });
 
   it('mapea customer_phone a customerPhone y vacío/null a undefined', () => {
